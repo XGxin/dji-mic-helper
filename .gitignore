@@ -1,0 +1,13 @@
+# Generated binaries and build artifacts
+*.exe
+*.pdb
+*.obj
+/bin/
+/obj/
+/dist/
+# Local device reports contain Windows device instance identifiers.
+/captures/
+*.log
+*.log.previous
+__pycache__/
+.vs/
