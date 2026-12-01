@@ -6,133 +6,232 @@ using System.Windows.Forms;
 
 internal sealed class TrayMenu : ContextMenuStrip
 {
+    internal readonly ToolStripMenuItem Header=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem Settings=new ToolStripMenuItem();
+    internal readonly ToolStripMenuItem AutoSendPage=new ToolStripMenuItem();
+    internal readonly ToolStripMenuItem AutoSendToggle=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem Startup=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem Logs=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem Quit=new ToolStripMenuItem();
-    readonly TrayRenderer flat=new TrayRenderer();
+    readonly IndustrialRenderer industrial=new IndustrialRenderer();
     readonly ToolStripSystemRenderer system=new ToolStripSystemRenderer();
-    readonly Font menuFont=new Font("Microsoft YaHei UI",10f);
+    readonly Font menuFont=new Font("Microsoft YaHei UI",9.5f);
+    readonly Font headerFont=new Font("Consolas",8.5f,FontStyle.Bold);
 
     internal TrayMenu()
     {
         Font=menuFont;
+        DropShadowEnabled=true;
+        Header.Name="header"; Header.Enabled=false; Header.Font=headerFont;
+        Settings.Name="settings";
+        AutoSendPage.Name="autosendpage";
+        AutoSendToggle.Name="autosend";
+        Startup.Name="startup";
+        Logs.Name="logs";
+        Quit.Name="quit";
         ApplyLanguage();
-        Settings.Name="settings"; Startup.Name="startup"; Logs.Name="logs"; Quit.Name="quit";
-        Items.AddRange(new ToolStripItem[]{ Settings,Startup,Logs,new ToolStripSeparator(),Quit });
+        Items.AddRange(new ToolStripItem[]{
+            Header,
+            new ToolStripSeparator(),
+            Settings,
+            AutoSendPage,
+            AutoSendToggle,
+            new ToolStripSeparator(),
+            Startup,
+            Logs,
+            new ToolStripSeparator(),
+            Quit
+        });
     }
+
     internal void ApplyLanguage()
     {
         Settings.Text=UiLanguage.Get("ShortcutSettings");
+        AutoSendPage.Text=UiLanguage.Get("AutoSendSettings");
+        AutoSendToggle.Text=UiLanguage.Get("TrayAutoSend");
         Startup.Text=UiLanguage.Get("Startup");
         Logs.Text=UiLanguage.Get("ViewLog");
         Quit.Text=UiLanguage.Get("Quit");
     }
+
+    internal void SetHeaderStatus(string text)
+    {
+        Header.Text=String.IsNullOrEmpty(text) ? "DJI MIC MINI 2" : text;
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if(disposing) menuFont.Dispose();
+        if(disposing) { menuFont.Dispose(); headerFont.Dispose(); }
     }
+
     protected override void OnOpening(CancelEventArgs e)
     {
         bool contrast=SystemInformation.HighContrast;
-        Renderer=contrast ? (ToolStripRenderer)system : flat;
+        Renderer=contrast ? (ToolStripRenderer)system : industrial;
         ShowImageMargin=contrast;
         ShowCheckMargin=false;
-        BackColor=contrast ? SystemColors.Menu : Color.White;
+        BackColor=contrast ? SystemColors.Menu : (UiTheme.IsDark ? Color.FromArgb(22,24,29) : Color.FromArgb(250,249,246));
         using(var g=CreateGraphics())
         {
             float scale=g.DpiX/96f;
-            Padding=new Padding((int)Math.Round(5*scale));
-            int width=(int)Math.Round(188*scale);
+            Padding=new Padding((int)Math.Round(6*scale));
+            int width=(int)Math.Round(218*scale);
             foreach(ToolStripItem item in Items)
-                width=Math.Max(width,TextRenderer.MeasureText(g,item.Text,Font).Width+(int)Math.Ceiling(64*scale));
-            int rowHeight=Math.Max(Font.Height+(int)Math.Round(12*scale),(int)Math.Round(33*scale));
+            {
+                if(item is ToolStripSeparator) continue;
+                Font f=item==Header ? headerFont : menuFont;
+                int extra=item==Header ? 28 : 76;
+                width=Math.Max(width,TextRenderer.MeasureText(g,item.Text,f).Width+(int)Math.Ceiling(extra*scale));
+            }
+            int rowHeight=Math.Max(Font.Height+(int)Math.Round(13*scale),(int)Math.Round(34*scale));
+            int headerHeight=(int)Math.Round(28*scale);
             MinimumSize=new Size(width+Padding.Horizontal,0);
             foreach(ToolStripItem item in Items)
             {
                 item.AutoSize=false;
-                item.Size=new Size(width,item is ToolStripSeparator ? (int)Math.Round(9*scale) : rowHeight);
+                if(item is ToolStripSeparator)
+                    item.Size=new Size(width,(int)Math.Round(9*scale));
+                else if(item==Header)
+                    item.Size=new Size(width,headerHeight);
+                else
+                    item.Size=new Size(width,rowHeight);
             }
         }
         base.OnOpening(e);
     }
 
-    sealed class TrayRenderer : ToolStripRenderer
+    sealed class IndustrialRenderer : ToolStripRenderer
     {
-        static readonly Color ink=Color.FromArgb(42,45,43);
-        static readonly Color line=Color.FromArgb(222,225,223);
+        static Color Surface { get { return UiTheme.IsDark ? Color.FromArgb(22,24,29) : Color.FromArgb(250,249,246); } }
+        static Color Ink { get { return UiTheme.IsDark ? Color.FromArgb(243,242,238) : Color.FromArgb(20,20,19); } }
+        static Color Muted { get { return UiTheme.IsDark ? Color.FromArgb(142,148,160) : Color.FromArgb(116,112,102); } }
+        static Color Line { get { return UiTheme.IsDark ? Color.FromArgb(40,44,53) : Color.FromArgb(234,231,223); } }
+        static Color Border { get { return UiTheme.IsDark ? Color.FromArgb(52,57,68) : Color.FromArgb(215,211,200); } }
+        static Color HoverFill { get { return UiTheme.IsDark ? Color.FromArgb(38,42,52) : Color.FromArgb(20,20,19); } }
+        static Color HoverInk { get { return Color.White; } }
+        static Color Accent { get { return UiTheme.IsDark ? Color.FromArgb(255,90,31) : Color.FromArgb(255,77,0); } }
+        static Color DangerFill { get { return UiTheme.IsDark ? Color.FromArgb(64,24,24) : Color.FromArgb(254,226,226); } }
+        static Color DangerInk { get { return UiTheme.IsDark ? Color.FromArgb(248,113,113) : Color.FromArgb(220,38,38); } }
+
+        static GraphicsPath RoundedRect(RectangleF r,float radius)
+        {
+            float d=radius*2f;
+            var path=new GraphicsPath();
+            path.AddArc(r.X,r.Y,d,d,180,90);
+            path.AddArc(r.Right-d,r.Y,d,d,270,90);
+            path.AddArc(r.Right-d,r.Bottom-d,d,d,0,90);
+            path.AddArc(r.X,r.Bottom-d,d,d,90,90);
+            path.CloseFigure();
+            return path;
+        }
+
         protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
         {
-            e.Graphics.Clear(Color.White);
+            e.Graphics.Clear(Surface);
         }
+
         protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
         {
-            using(var pen=new Pen(line))
+            using(var pen=new Pen(Border))
                 e.Graphics.DrawRectangle(pen,0,0,e.ToolStrip.Width-1,e.ToolStrip.Height-1);
         }
+
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
         {
-            int inset=(int)Math.Round(8*e.Graphics.DpiX/96);
-            using(var pen=new Pen(line))
+            int inset=(int)Math.Round(10*e.Graphics.DpiX/96f);
+            using(var pen=new Pen(Line))
                 e.Graphics.DrawLine(pen,inset,e.Item.Height/2,e.Item.Width-inset,e.Item.Height/2);
         }
+
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
             float scale=e.Graphics.DpiX/96f;
-            int left=(int)Math.Round(37*scale);
-            var bounds=new Rectangle(left,0,e.Item.Width-left-(int)Math.Round(24*scale),e.Item.Height);
-            TextRenderer.DrawText(e.Graphics,e.Text,e.TextFont,bounds,ink,
-                TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.NoPadding);
+            bool isHeader=e.Item.Name=="header";
+            bool isQuit=e.Item.Name=="quit";
+            int left=(int)Math.Round((isHeader ? 24 : 38)*scale);
+            int right=(int)Math.Round((isHeader ? 12 : 34)*scale);
+            var bounds=new Rectangle(left,0,e.Item.Width-left-right,e.Item.Height);
+            Color color=isHeader ? Muted : (isQuit && e.Item.Selected ? DangerInk : (e.Item.Selected ? HoverInk : Ink));
+            TextRenderer.DrawText(e.Graphics,e.Text,e.TextFont,bounds,color,
+                TextFormatFlags.Left|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPadding);
         }
+
         protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
             var g=e.Graphics;
+            float scale=g.DpiX/96f;
+            bool isHeader=e.Item.Name=="header";
+            bool isQuit=e.Item.Name=="quit";
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+
+            if(isHeader)
+            {
+                using(var led=new SolidBrush(Accent))
+                    g.FillEllipse(led,11*scale,(e.Item.Height-7*scale)/2f,7*scale,7*scale);
+                return;
+            }
+
             if(e.Item.Selected)
-                using(var hover=new SolidBrush(Color.FromArgb(237,240,238)))
-                    g.FillRectangle(hover,4,1,e.Item.Width-4,e.Item.Height-2);
+            {
+                var pill=new RectangleF(4*scale,1.5f*scale,e.Item.Width-8*scale,e.Item.Height-3f*scale);
+                using(var path=RoundedRect(pill,6f*scale))
+                using(var fill=new SolidBrush(isQuit ? DangerFill : HoverFill))
+                    g.FillPath(fill,path);
+            }
+
             var state=g.Save();
             try
             {
-                float scale=g.DpiX/96f;
-                g.TranslateTransform(10*scale,(e.Item.Height-16*scale)/2);
+                g.TranslateTransform(12*scale,(e.Item.Height-16*scale)/2f);
                 g.ScaleTransform(scale,scale);
-                g.SmoothingMode=SmoothingMode.AntiAlias;
-                using(var pen=new Pen(ink,1.35f))
+                Color iconColor=isQuit && e.Item.Selected ? DangerInk : (e.Item.Selected ? HoverInk : Ink);
+                using(var pen=new Pen(iconColor,1.4f))
                 {
                     pen.StartCap=pen.EndCap=LineCap.Round;
                     pen.LineJoin=LineJoin.Round;
                     switch(e.Item.Name)
                     {
                         case "settings":
-                            g.DrawRectangle(pen,1,3,14,10);
-                            for(int x=4;x<=12;x+=4)g.DrawLine(pen,x,6,x+0.65f,6);
-                            g.DrawLine(pen,5,10,11,10);
+                            g.DrawRectangle(pen,1.5f,3.5f,13,9);
+                            g.DrawLine(pen,4.5f,6.5f,5.2f,6.5f);
+                            g.DrawLine(pen,7.7f,6.5f,8.4f,6.5f);
+                            g.DrawLine(pen,10.8f,6.5f,11.5f,6.5f);
+                            g.DrawLine(pen,5,9.8f,11,9.8f);
+                            break;
+                        case "autosendpage":
+                            g.DrawPolygon(pen,new PointF[]{new PointF(2,8),new PointF(14,2.5f),new PointF(10.5f,13.5f),new PointF(7.8f,9.2f)});
+                            g.DrawLine(pen,7.8f,9.2f,14,2.5f);
+                            break;
+                        case "autosend":
+                            g.DrawEllipse(pen,2,2,12,12);
+                            g.DrawLines(pen,new PointF[]{new PointF(5.5f,8.2f),new PointF(7.4f,10.2f),new PointF(10.8f,6)});
                             break;
                         case "startup":
-                            g.DrawArc(pen,2,2,12,12,-54,288);
-                            g.DrawLine(pen,8,1,8,8);
+                            g.DrawArc(pen,2,2.5f,12,12,-54,288);
+                            g.DrawLine(pen,8,1.5f,8,8);
                             break;
                         case "logs":
-                            g.DrawLines(pen,new Point[]{new Point(3,1),new Point(10,1),new Point(13,4),new Point(13,15),new Point(3,15),new Point(3,1)});
-                            g.DrawLine(pen,6,7,10,7);g.DrawLine(pen,6,10,10,10);
+                            g.DrawLines(pen,new PointF[]{new PointF(3,1.5f),new PointF(10,1.5f),new PointF(13,4.5f),new PointF(13,14.5f),new PointF(3,14.5f),new PointF(3,1.5f)});
+                            g.DrawLine(pen,5.5f,7.5f,10.5f,7.5f);
+                            g.DrawLine(pen,5.5f,10.5f,10.5f,10.5f);
                             break;
                         case "quit":
-                            g.DrawLines(pen,new Point[]{new Point(8,2),new Point(2,2),new Point(2,14),new Point(8,14)});
-                            g.DrawLine(pen,7,8,15,8);
-                            g.DrawLines(pen,new Point[]{new Point(11,4),new Point(15,8),new Point(11,12)});
+                            g.DrawLines(pen,new PointF[]{new PointF(8,2.5f),new PointF(2.5f,2.5f),new PointF(2.5f,13.5f),new PointF(8,13.5f)});
+                            g.DrawLine(pen,7,8,14,8);
+                            g.DrawLines(pen,new PointF[]{new PointF(11,5),new PointF(14,8),new PointF(11,11)});
                             break;
-                    }
-                    var item=e.Item as ToolStripMenuItem;
-                    if(item!=null && item.Checked)
-                    {
-                        g.TranslateTransform(e.Item.Width/scale-37,0);
-                        pen.Color=Color.FromArgb(7,137,69);pen.Width=2;
-                        g.DrawLines(pen,new Point[]{new Point(2,8),new Point(5,11),new Point(12,4)});
                     }
                 }
             }
             finally { g.Restore(state); }
+
+            var menuItem=e.Item as ToolStripMenuItem;
+            if(menuItem!=null && menuItem.Checked)
+            {
+                using(var dot=new SolidBrush(Accent))
+                    g.FillEllipse(dot,e.Item.Width-20*scale,(e.Item.Height-7*scale)/2f,7*scale,7*scale);
+            }
         }
     }
 }

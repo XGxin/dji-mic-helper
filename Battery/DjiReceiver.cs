@@ -65,6 +65,15 @@ namespace MicBattery
 
         public DjiMicProtocol ReadStatus()
         {
+            var decoder = new DjiMicProtocol();
+            Stopwatch watch = Stopwatch.StartNew();
+            ReadPackets(() => watch.ElapsedMilliseconds < 1600 && decoder.Slots == null, decoder.Feed, null);
+            return decoder;
+        }
+
+        // The callback receives a borrowed buffer valid only until it returns.
+        internal void ReadPackets(Func<bool> keepReading, Action<byte[],int> receive, Action<byte[]> configuration)
+        {
             IntPtr file = CreateFile(Path, 0xC0000000u,
                 FileShare.ReadWrite, IntPtr.Zero, FileMode.Open,
                 FileOptions.Asynchronous, IntPtr.Zero);
@@ -78,10 +87,21 @@ namespace MicBattery
                     uint timeout = 200;
                     if (!WinUsb_SetPipePolicy(usb, StatusPipe, PipeTransferTimeout, 4, ref timeout))
                         throw new Win32Exception(Marshal.GetLastWin32Error());
-                    DjiMicProtocol decoder = new DjiMicProtocol();
+                    if (configuration != null)
+                    {
+                        byte[] descriptor = new byte[9];
+                        uint size;
+                        if (!WinUsb_GetDescriptor(usb, 2, 0, 0, descriptor, (uint)descriptor.Length, out size))
+                            throw new Win32Exception(Marshal.GetLastWin32Error());
+                        if (size != 9 || descriptor[1] != 2) throw new IOException("Invalid USB configuration header");
+                        descriptor = new byte[BitConverter.ToUInt16(descriptor, 2)];
+                        if (!WinUsb_GetDescriptor(usb, 2, 0, 0, descriptor, (uint)descriptor.Length, out size))
+                            throw new Win32Exception(Marshal.GetLastWin32Error());
+                        if (size < 9 || size != descriptor.Length) throw new IOException("Incomplete USB configuration");
+                        configuration(descriptor);
+                    }
                     byte[] data = new byte[1024];
-                    Stopwatch watch = Stopwatch.StartNew();
-                    while (watch.ElapsedMilliseconds < 1600)
+                    while (keepReading())
                     {
                         uint received;
                         if (!WinUsb_ReadPipe(usb, StatusPipe, data, (uint)data.Length, out received, IntPtr.Zero))
@@ -90,10 +110,8 @@ namespace MicBattery
                             if (error == 121 || error == 1460) continue;
                             throw new Win32Exception(error);
                         }
-                        decoder.Feed(data, (int)received);
-                        if (decoder.Slots != null) break;
+                        if (received != 0) receive(data, (int)received);
                     }
-                    return decoder;
                 }
                 finally { WinUsb_Free(usb); }
             }
@@ -116,6 +134,9 @@ namespace MicBattery
         private static extern bool WinUsb_Free(IntPtr usb);
         [DllImport("winusb.dll", SetLastError = true)]
         private static extern bool WinUsb_SetPipePolicy(IntPtr usb, byte pipe, uint policy, uint length, ref uint value);
+        [DllImport("winusb.dll", SetLastError = true)]
+        private static extern bool WinUsb_GetDescriptor(IntPtr usb, byte type, byte index, ushort language,
+            [Out] byte[] buffer, uint length, out uint received);
         [DllImport("winusb.dll", SetLastError = true)]
         private static extern bool WinUsb_ReadPipe(IntPtr usb, byte pipe, [Out] byte[] data, uint length, out uint received, IntPtr overlapped);
     }

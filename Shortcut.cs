@@ -54,6 +54,7 @@ internal sealed class Shortcut
     {
         switch (vk)
         {
+            case 0x0D: return "Enter";
             case 0xA0: return "LShift"; case 0xA1: return "RShift";
             case 0xA2: return "LCtrl"; case 0xA3: return "RCtrl";
             case 0xA4: return "LAlt"; case 0xA5: return "RAlt";

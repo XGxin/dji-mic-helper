@@ -1,39 +1,54 @@
 <strings>
   <AppName zh="DJI 麦克风助手" en="DJI Mic Helper"/>
   <WindowTitle zh="DJI 麦克风助手 · 设置" en="DJI Mic Helper · Settings"/>
-  <Shortcuts zh="快捷键" en="Shortcuts"/>
-  <General zh="通用" en="General"/>
+  <Shortcuts zh="语音快捷键" en="Dictation"/>
+  <AutoSendNav zh="自动发送" en="Auto-send"/>
+  <General zh="通用设置" en="General"/>
   <Minimize zh="最小化" en="Minimize"/>
-  <Hide zh="收起到托盘" en="Hide in tray"/>
-  <VoiceShortcut zh="语音快捷键" en="Dictation shortcut"/>
-  <Explain zh="用麦克风发射器的配对键，控制支持模拟快捷键的语音输入法。" en="Use the transmitter’s pairing button to control a dictation app that accepts simulated shortcuts."/>
-  <Setup zh="先点下方「录制快捷键」，按下想用的组合键。再打开语音输入法的设置，把「免按说话」设为相同的快捷键。" en="Click “Record shortcut” and press the keys you want to use. In your dictation app, set the same keys for hands-free dictation."/>
-  <Usage zh="把光标放在输入框里，短按配对键开始语音输入，再按一次结束。" en="Click in a text field. Press the pairing button once to start dictating and again to stop."/>
+  <Hide zh="收起到托盘" en="Hide to tray"/>
+  <VoiceShortcut zh="语音听写快捷键" en="Dictation shortcut"/>
+  <VoiceSubtitle zh="保留 48 kHz USB 接收器音频与原厂电源键功能，用配对键控制语音输入。" en="Keeps 48 kHz USB receiver audio and native power button; maps pairing button to dictation."/>
+  <Explain zh="先点上方「录制快捷键」，按下语音输入法的「免按说话」组合键。" en="Click “Record shortcut” above and press the hands-free key combo used by your dictation app."/>
+  <Setup zh="把光标放进输入框，短按发射器配对键开始语音输入，再按一次结束。" en="Place the cursor in a text field. Short-press the pairing button to start dictating and again to stop."/>
+  <Usage zh="如需听写后自动发送消息，请切换到顶部「自动发送」配置触发方式与应用白名单。" en="To send messages automatically after dictating, switch to “Auto-send” at the top to configure trigger mode and whitelist."/>
+  <QuickGuide zh="使用步骤" en="Quick guide"/>
   <CurrentKeys zh="当前组合键" en="Current shortcut"/>
   <Record zh="录制快捷键" en="Record shortcut"/>
   <GeneralSettings zh="通用设置" en="General settings"/>
+  <GeneralSubtitle zh="语言偏好、开机启动与调试诊断。" en="Language preference, sign-in startup, and diagnostics."/>
   <Startup zh="登录时自动启动" en="Start at sign-in"/>
+  <StartupDesc zh="开机进入桌面后自动最小化到系统托盘运行" en="Launch minimized in the system tray at Windows sign-in"/>
   <OpenLog zh="打开日志" en="Open log"/>
   <DebugLog zh="调试日志" en="Debug log"/>
+  <DebugLogDesc zh="查看按键捕获、音量恢复与自动发送记录" en="Inspect button events, volume guard, and auto-send logs"/>
   <DisplayLanguage zh="显示语言" en="Display language"/>
-  <Automatic zh="跟随系统" en="Use Windows language"/>
-  <SentCount zh="本次已发送 {0} 次" en="Shortcuts sent this session: {0}"/>
-  <KeyValues zh="键值   {0}" en="Key codes   {0}"/>
+  <DisplayLanguageDesc zh="切换设置面板与托盘菜单语言，立即生效" en="Change settings and tray menu language immediately"/>
+  <ThemeLabel zh="界面主题" en="Appearance"/>
+  <ThemeDesc zh="在极简工业浅色与暗黑碳纤维模式之间切换" en="Switch between Industrial Light and Matte Carbon Dark"/>
+  <ThemeLight zh="浅色工业" en="Light"/>
+  <ThemeDark zh="暗黑碳纤维" en="Dark"/>
+  <ToggleThemeTip zh="切换浅色 / 暗黑主题" en="Toggle Light / Dark theme"/>
+  <Automatic zh="跟随系统" en="System"/>
+  <SentCount zh="听写 {0} 次" en="Dictations: {0}"/>
+  <AutoSendCount zh="听写 {0} 次 · 自动发送 {1} 次" en="Dictations: {0} · Auto-sent: {1}"/>
+  <KeyValues zh="键值  {0}" en="Key codes  {0}"/>
   <LeftKey zh="左 {0}" en="Left {0}"/>
   <RightKey zh="右 {0}" en="Right {0}"/>
-  <ShortcutSettings zh="快捷键设置" en="Shortcut settings"/>
+  <ShortcutSettings zh="语音快捷键设置" en="Dictation shortcuts"/>
+  <AutoSendSettings zh="自动发送设置" en="Auto-send settings"/>
+  <TrayAutoSend zh="启用自动发送" en="Enable auto-send"/>
   <ViewLog zh="查看调试日志" en="View debug log"/>
   <Quit zh="退出助手" en="Quit helper"/>
   <CancelRecord zh="取消录制" en="Cancel recording"/>
   <WaitingKeys zh="等待按键…" en="Waiting for keys…"/>
   <RecordHelp zh="请在键盘上按下快捷键，全部松开后自动保存。" en="Press your shortcut, then release all keys to save it."/>
   <Cancelled zh="已取消录制" en="Recording canceled."/>
-  <Saved zh="已保存，下次单击发射器即使用此快捷键。" en="Shortcut saved. Press the pairing button to use it."/>
+  <Saved zh="已保存，下次短按配对键即使用此快捷键。" en="Shortcut saved. Press the pairing button to use it."/>
   <Retry zh="正在重试连接" en="Reconnecting…"/>
   <Connected zh="接收器已连接" en="Receiver connected"/>
   <WaitingReceiver zh="等待接收器" en="Waiting for receiver"/>
   <SetShortcut zh="请先设置有效快捷键" en="Set a valid shortcut first."/>
-  <Sent zh="{0}　已发送 {1}" en="{0}  Sent {1}"/>
+  <Sent zh="{0}  已触发听写 {1}" en="{0}  Triggered {1}"/>
   <Rerecord zh="模拟按键等待释放，请稍后重录" en="A simulated key is still held. Try recording again shortly."/>
   <UnknownKey zh="无法识别键名 {0}" en="Unrecognized key name: {0}"/>
   <DuplicateKey zh="无效或重复的键 {0}" en="Invalid or duplicate key: {0}"/>
@@ -52,6 +67,40 @@
   <UnknownBattery zh="TX{0} 电量未知" en="TX{0} battery unknown"/>
   <Charging zh=" · 充电中" en=" · charging"/>
   <WaitingTx zh="等待发射器连接" en="Waiting for transmitter"/>
+  <AutoSendTitle zh="自动发送消息" en="Auto-send messages"/>
+  <AutoSendSubtitle zh="仅在白名单应用中生效，自动等待语音文字上屏后再按对应快捷键发送。" en="Active only in whitelisted apps; waits for dictated text to commit before sending."/>
+  <TriggerSection zh="触发方式" en="Trigger mode"/>
+  <ModeOffTitle zh="关闭自动发送" en="Off"/>
+  <ModeOffDesc zh="仅保留原有配对键语音听写，不自动发送消息。" en="Keep dictation shortcut only; never simulate send keys."/>
+  <ModeAfterTitle zh="结束听写后自动发送（推荐）" en="After dictation stops (Recommended)"/>
+  <ModeAfterDesc zh="第 1 次短按开始听写，说完后再短按 1 次结束听写，在白名单应用内自动等待上屏后发送。" en="1st short press starts dictation; press once more after speaking to stop, wait for text commit, and auto-send in whitelisted apps."/>
+  <PairHardwareNote zh="硬件提示：快速双击配对键会触发大疆原厂「切换蓝牙 / 接收器模式」，请保持正常间隔单次短按。" en="Hardware note: rapid double-pressing the pairing button switches DJI TX between Bluetooth and RX mode. Use single short presses with normal spacing."/>
+  <TimingSection zh="上屏等待参数" en="Commit wait timing"/>
+  <SettleLabel zh="文字稳定 (ms)" en="Text settle (ms)"/>
+  <MaxWaitLabel zh="最长等待 (ms)" en="Max wait (ms)"/>
+  <DoubleTapLabel zh="连按窗口 (ms)" en="Double-tap (ms)"/>
+  <ApplyTiming zh="应用参数" en="Apply"/>
+  <TimingSaved zh="等待参数已保存" en="Timing parameters saved."/>
+  <TimingInvalid zh="请输入有效的毫秒数值" en="Enter valid millisecond numbers."/>
+  <WhitelistSection zh="应用白名单与发送快捷键" en="App whitelist &amp; send shortcuts"/>
+  <WhitelistHint zh="仅勾选的白名单应用允许自动发送，防止在浏览器、编辑器或系统窗口误发。" en="Only checked apps can trigger auto-send, preventing accidental sends elsewhere."/>
+  <AppPlaceholder zh="选择运行中的应用或输入进程名（如 WeChat）" en="Pick running app or type process name (e.g. WeChat)"/>
+  <RefreshApps zh="刷新列表" en="Refresh"/>
+  <AddApp zh="添加" en="Add"/>
+  <ResetDefaults zh="恢复默认" en="Reset"/>
+  <NoRules zh="白名单为空，自动发送当前不会对任何应用生效。" en="Whitelist is empty; auto-send will not trigger in any app."/>
+  <RuleAdded zh="已更新白名单规则：{0} → {1}" en="Updated whitelist rule: {0} → {1}"/>
+  <RuleRemoved zh="已移除白名单：{0}" en="Removed from whitelist: {0}"/>
+  <RuleInvalid zh="请输入有效进程名和发送快捷键（如 Enter 或 Ctrl + Enter）" en="Enter a valid process name and shortcut (e.g. Enter or Ctrl + Enter)."/>
+  <AutoSendBadgeOff zh="自动发送：已关闭" en="Auto-send: Off"/>
+  <AutoSendBadgeAfter zh="自动发送：结束听写后" en="Auto-send: After dictation"/>
+  <AutoSendBadgeDouble zh="自动发送：连按两次" en="Auto-send: Double-tap"/>
+  <AutoSendWaiting zh="{0}  正在等待文字上屏 ({1})…" en="{0}  Waiting for text in {1}…"/>
+  <AutoSendDone zh="{0}  已自动发送 ({1} · {2} · {3} ms)" en="{0}  Auto-sent ({1} · {2} · {3} ms)"/>
+  <AutoSendSkippedEmpty zh="{0}  未检测到新文字上屏，已跳过发送 ({1})" en="{0}  No committed text detected; skipped ({1})"/>
+  <AutoSendSkippedWindow zh="{0}  前景窗口已切换，已取消自动发送" en="{0}  Active window changed; auto-send canceled."/>
+  <AutoSendSkippedWhitelist zh="{0}  {1} 不在白名单中，已跳过发送" en="{0}  {1} is not whitelisted; skipped."/>
+  <AutoSendDictating zh="{0}  正在听写（再次短按将结束并自动发送）" en="{0}  Dictating (press again to stop &amp; send)"/>
   <ProbeTitle zh="DJI Mic · 按键实测" en="DJI Mic · Button diagnostics"/>
   <ProbeHelp zh="一只手操作发射器配对键，另一只手在下方蓝框内同步按下、松开鼠标左键。双击请同步按两次。完成一组后点「下一项」。可在下拉框重选并重测。长按可能进入配对；若发射器掉线，请恢复连接后再继续。" en="Press and release the pairing button and the blue pad together, twice for a double-click. Choose Next or select a trial to repeat it. If a long hold starts pairing, reconnect before continuing."/>
   <ShortPress zh="短按" en="Short press"/>

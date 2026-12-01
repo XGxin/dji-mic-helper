@@ -10,7 +10,14 @@ DJI Mic Helper is a Windows tray app for the DJI Mic Mini 2. It shows the transm
 2. Connect the receiver to your PC over USB and run **DjiMicVoice.exe**. Once a paired transmitter is online, check its battery in the notification area.
 3. For dictation, choose **Record shortcut** in the helper and press the desired keys. Set the same shortcut for hands-free dictation in a voice input app that accepts simulated keystrokes. Click in a text field. Press the transmitter’s pairing button once to start dictating and again to stop.
 
-Under **General → Display language**, choose **Use Windows language**, **简体中文**, or **English**. By default, the helper uses Simplified Chinese on a Chinese-language Windows installation and English for other display languages. Manual changes apply immediately and are saved for the current Windows user. The optional diagnostic tool reads the same setting at startup.
+Under **General**, you can switch both the theme (**System**, **Light**, or **Dark**, or click the top-right `☾` / `☀` button) and display language (**System**, **简体中文**, or **English**). Changes apply immediately to both the settings window and the tray menu and are saved for the current Windows user. The optional diagnostic tool reads the same language preference at startup.
+
+## Auto-send & app whitelist
+
+When **After dictation stops** is enabled under **Auto-send**, your first short press of the pairing button starts dictation and your second short press after speaking stops it. If the foreground app is checked in the whitelist, the helper waits asynchronously for the voice IME to commit and settle the text (default `450 ms` settle, `4000 ms` max wait), verifies the foreground window has not changed, and sends that app’s configured shortcut (`Enter`, `Ctrl + Enter`, `Shift + Enter`, `Alt + S`, or custom).
+
+- Only checked apps in the whitelist ever receive simulated send keys. Starter entries include `WeChat`, `Weixin`, `Feishu`, `Lark`, `DingTalk`, `QQ`, `Telegram`, `Slack`, and `Discord`, and you can pick any currently open app in one click.
+- **Hardware notes**: USBPcap bus captures on the tested receiver (see [diagnostics/POWER-BUTTON.md](diagnostics/POWER-BUTTON.md)) showed no distinct USB event for the transmitter’s power button, and rapid double-pressing the pairing button switches the transmitter between RX and Bluetooth modes in DJI firmware. Triggering auto-send on dictation stop keeps 48 kHz USB receiver audio and native power-button behavior intact.
 
 ## Transmitter battery
 
@@ -86,6 +93,6 @@ Build on Windows with the 64-bit .NET Framework C# compiler. Settings uses WPF, 
 .\tests\test.ps1
 ~~~
 
-The build produces **DjiMicVoice.exe** and **DjiMicProbe.exe**. The tests use synthetic frames to cover TX1/TX2, fragmented reports, charging, offline slots, unknown battery levels, CRC validation, and the lowest known battery reading. They do not need connected hardware. Raw captures may contain device instance identifiers and are ignored by Git.
+The build produces **DjiMicVoice.exe** and **DjiMicProbe.exe**. The test suite uses synthetic inputs to verify both the battery protocol (TX1/TX2, fragmented reports, charging, offline slots, unknown levels, CRC validation, lowest reading) and auto-send logic (whitelist normalization/round-trip, shortcut parsing, gesture state machine, window-change cancellation, text-commit settling, and empty-box skipping). No hardware is required. Raw captures may contain device instance identifiers and are ignored by Git.
 
 The project is available under the [MIT license](LICENSE). Battery access and protocol parsing were ported from the DJI adapter in the Voltide workspace. See the [third-party notices](THIRD-PARTY-NOTICES.md). Two macOS projects provided additional reference material: [Karabiner mapping](https://github.com/caezium/dji-mic-wispr-flow) and [MicTrigger](https://github.com/josh-vincent/dji-mic-mini).

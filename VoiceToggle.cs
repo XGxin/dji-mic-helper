@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Text;
@@ -34,10 +35,16 @@ internal sealed class VoiceToggle : Form
     readonly EventWaitHandle show;
     readonly DjiVolumeGuard volumeGuard=new DjiVolumeGuard(Log);
     readonly VolumeFlyout flyout;
+    readonly GestureRouter gestureRouter = new GestureRouter();
+    readonly AutoSendCoordinator autoSend = new AutoSendCoordinator(Log);
+    readonly int ownPid = Process.GetCurrentProcess().Id;
+    AutoSendConfig autoSendConfig;
+    AutoSendMode lastActiveAutoSendMode = AutoSendMode.AfterDictation;
     string keys;
     Shortcut shortcut;
+    Shortcut pendingSendShortcut;
     bool listening, quitting;
-    int ticks, taps;
+    int ticks, taps, autoSentCount;
 
     [STAThread]
     static void Main(string[] args)
@@ -53,6 +60,7 @@ internal sealed class VoiceToggle : Form
         {
             if (!owner) { signal.Set(); return; }
             UiLanguage.Load();
+            UiTheme.Load();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using (var app = new VoiceToggle(signal))
@@ -64,19 +72,39 @@ internal sealed class VoiceToggle : Form
             }
         }
     }
+
     VoiceToggle(EventWaitHandle signal)
     {
         flyout=new VolumeFlyout(Log,volumeGuard.OtherChangeAfter);
         show=signal;
         Text=UiLanguage.Get("AppName");
         ShowInTaskbar=false;
+
         using (var opt=Registry.CurrentUser.OpenSubKey(UiLanguage.Options))
             keys=opt==null ? DefaultKeys : Convert.ToString(opt.GetValue("Shortcut",DefaultKeys));
         try { shortcut=Shortcut.Parse(keys); }
         catch (FormatException ex) { panel.SetFeedback(ex.Message); }
         ShowShortcut(shortcut);
+
+        autoSendConfig=AutoSendConfig.Load();
+        if(autoSendConfig.Mode!=AutoSendMode.Off) lastActiveAutoSendMode=autoSendConfig.Mode;
+        panel.RequestRunningApps+=delegate { return ForegroundInspector.ListVisibleApps(ownPid); };
+        panel.LoadAutoSendConfig(autoSendConfig);
+        panel.AutoSendConfigChanged+=delegate(AutoSendConfig updated) {
+            autoSendConfig=updated;
+            if(autoSendConfig.Mode!=AutoSendMode.Off) lastActiveAutoSendMode=autoSendConfig.Mode;
+            gestureRouter.Reset();
+            autoSend.CancelPending();
+            try { autoSendConfig.Save(); }
+            catch(Exception ex) { Alert(ex.Message); }
+            SyncAutoSendTrayState();
+            Log("auto-send config mode="+AutoSendConfig.FormatMode(autoSendConfig.Mode)+" rules="+autoSendConfig.Rules.Count);
+        };
+
         panel.RecordButton.Click+=delegate {
             if (recorder!=null) { EndRecording(); return; }
+            gestureRouter.Reset();
+            autoSend.CancelPending();
             try {
                 recorder=new ShortcutRecorder(this,panel.WindowHandle,Recorded);
                 panel.RecordButton.Content=UiLanguage.Get("CancelRecord");
@@ -109,7 +137,10 @@ internal sealed class VoiceToggle : Form
             ShowShortcut(shortcut);
             UpdateStatus();
         };
+
         menu.Settings.Click+=delegate { panel.OpenShortcuts(); };
+        menu.AutoSendPage.Click+=delegate { panel.OpenAutoSend(); };
+        menu.AutoSendToggle.Click+=delegate { ToggleAutoSendFromTray(); };
         using (var run=Registry.CurrentUser.OpenSubKey(RunKey))
             SetStartupState(run!=null && String.Equals(Convert.ToString(run.GetValue(RunName)),StartupCommand(),StringComparison.OrdinalIgnoreCase));
         menu.Startup.Click+=delegate { ChangeStartup(); };
@@ -117,6 +148,9 @@ internal sealed class VoiceToggle : Form
         menu.Logs.Click+=delegate { OpenLog(); };
         panel.LogButton.Click+=delegate { OpenLog(); };
         menu.Quit.Click+=delegate { quitting=true; Close(); context.ExitThread(); };
+
+        SyncAutoSendTrayState();
+
         using(var stream=typeof(VoiceToggle).Assembly.GetManifestResourceStream("MicHelper.ico"))
         using(var icon=new Icon(stream,SystemInformation.SmallIconSize))
             trayIcon=(Icon)icon.Clone();
@@ -127,19 +161,45 @@ internal sealed class VoiceToggle : Form
             {
                 e.Cancel=true; Hide();
             }
-            else { quitting=true; if(shortcut!=null) shortcut.Release(); context.ExitThread(); }
+            else { quitting=true; ReleaseAllShortcuts(); context.ExitThread(); }
         };
+
         timer.Interval=500;
         timer.Tick+=delegate {
             if (show.WaitOne(0)) OpenPanel();
-            if (shortcut!=null) shortcut.Release();
+            ReleaseAllShortcuts();
             if (++ticks%10==0 && (!listening || devices.Count==0)) Connect();
             else if(ticks%4==0) volumeGuard.Follow(devices.Count!=0);
             PollBattery();
         };
-        Log("start shortcut=" + keys);
+        Log("start shortcut=" + keys + " autosend=" + AutoSendConfig.FormatMode(autoSendConfig.Mode));
         timer.Start();
     }
+
+    void SyncAutoSendTrayState()
+    {
+        menu.AutoSendToggle.Checked=autoSendConfig.Mode!=AutoSendMode.Off;
+    }
+
+    void ToggleAutoSendFromTray()
+    {
+        autoSendConfig.Mode=autoSendConfig.Mode==AutoSendMode.Off ? lastActiveAutoSendMode : AutoSendMode.Off;
+        gestureRouter.Reset();
+        autoSend.CancelPending();
+        try { autoSendConfig.Save(); }
+        catch(Exception ex) { Alert(ex.Message); }
+        panel.LoadAutoSendConfig(autoSendConfig);
+        SyncAutoSendTrayState();
+        UpdateStatus();
+        Log("tray toggle autosend="+AutoSendConfig.FormatMode(autoSendConfig.Mode));
+    }
+
+    void ReleaseAllShortcuts()
+    {
+        if(shortcut!=null) shortcut.Release();
+        if(pendingSendShortcut!=null && pendingSendShortcut.Release()) pendingSendShortcut=null;
+    }
+
     static string StartupCommand() { return "\"" + Application.ExecutablePath + "\" --tray"; }
     void SetStartupState(bool enabled)
     {
@@ -162,7 +222,7 @@ internal sealed class VoiceToggle : Form
     }
     void OpenLog()
     {
-        try { System.Diagnostics.Process.Start("notepad.exe","\"" + logFile + "\""); }
+        try { Process.Start("notepad.exe","\"" + logFile + "\""); }
         catch(Exception ex) { Alert(ex.Message); }
     }
     void ShowShortcut(Shortcut selected)
@@ -191,8 +251,10 @@ internal sealed class VoiceToggle : Form
     }
     void Cleanup()
     {
-        quitting=true; EndRecording(); timer.Stop(); timer.Dispose(); flyout.Dispose(); volumeGuard.Dispose();
-        if (shortcut!=null) shortcut.Release();
+        quitting=true; EndRecording();
+        timer.Stop(); timer.Dispose();
+        autoSend.Dispose(); flyout.Dispose(); volumeGuard.Dispose();
+        ReleaseAllShortcuts();
         tray.Visible=false; tray.Dispose(); trayIcon.Dispose();
         if(batteryIcon!=null) batteryIcon.Dispose();
         menu.Dispose(); panel.Shutdown(); Log("exit");
@@ -239,19 +301,20 @@ internal sealed class VoiceToggle : Form
             if(devices.Count!=0) flyout.Prepare();
             UpdateStatus();
         }
-        catch(Exception ex) { Log("enumeration: "+ex.Message); panel.SetStatus(UiLanguage.Get("Retry"),false,taps); listening=false; }
+        catch(Exception ex) { Log("enumeration: "+ex.Message); panel.SetStatus(UiLanguage.Get("Retry"),false,taps,autoSentCount); listening=false; }
     }
     void Remove(IntPtr h)
     {
         if(!devices.Remove(h)) return;
-        edges.Remove(h); ResetBattery(); if(shortcut!=null) shortcut.Release(); Log("disconnected"); UpdateStatus();
+        edges.Remove(h); ResetBattery(); gestureRouter.Reset(); autoSend.CancelPending();
+        ReleaseAllShortcuts(); Log("disconnected"); UpdateStatus();
         if(devices.Count==0) { flyout.Stop(); volumeGuard.Follow(false); }
     }
     void UpdateStatus()
     {
-        string state=devices.Count>0 ? UiLanguage.Get("Connected") : UiLanguage.Get("WaitingReceiver");
-        panel.SetStatus(state,devices.Count>0,taps);
         bool connected=devices.Count>0;
+        string state=connected ? UiLanguage.Get("Connected") : UiLanguage.Get("WaitingReceiver");
+        panel.SetStatus(state,connected,taps,autoSentCount);
         panel.SetBattery(connected ? battery.Detail : "");
         if(connected && (batteryIcon==null || iconPercent!=battery.Lowest))
         {
@@ -264,6 +327,8 @@ internal sealed class VoiceToggle : Form
         {
             tray.Icon=trayIcon; batteryIcon.Dispose(); batteryIcon=null; iconPercent=null;
         }
+        string summary=connected ? battery.Detail.Replace(Environment.NewLine," · ") : state;
+        menu.SetHeaderStatus(summary);
         string tip=Text+" · "+(connected ? battery.Detail : state);
         tray.Text=tip.Length>63 ? tip.Substring(0,62)+"…" : tip;
     }
@@ -299,6 +364,86 @@ internal sealed class VoiceToggle : Form
             batteryTask=Task.Run(new Func<BatteryReading>(BatteryReading.Read));
         }
     }
+
+    bool ExecuteDictationTap()
+    {
+        if(shortcut==null) { Alert(UiLanguage.Get("SetShortcut")); return false; }
+        try
+        {
+            shortcut.Tap(); taps++; Log("tap "+taps+" "+keys);
+            panel.SetFeedback(UiLanguage.Format("Sent",DateTime.Now.ToString("HH:mm:ss"),keys));
+            UpdateStatus();
+            return true;
+        }
+        catch(Exception ex) { Alert(ex.Message); return false; }
+    }
+
+    void ScheduleAutoSend(IntPtr fgHwnd, AppSendRule rule, bool afterDictationStop, string dictationStartText)
+    {
+        AppSendRule copy=rule.Clone();
+        panel.SetFeedback(UiLanguage.Format("AutoSendWaiting", DateTime.Now.ToString("HH:mm:ss"), copy.ProcessName));
+        autoSend.ScheduleSend(fgHwnd, copy, afterDictationStop, dictationStartText,
+            autoSendConfig.TextSettleMs, autoSendConfig.MaxWaitMs,
+            delegate(AutoSendResult result) {
+                if(quitting || IsDisposed) return;
+                try
+                {
+                    BeginInvoke(new Action(delegate { CompleteAutoSend(fgHwnd, result); }));
+                }
+                catch(ObjectDisposedException) {} catch(InvalidOperationException) {}
+            });
+    }
+
+    void CompleteAutoSend(IntPtr expectedHwnd, AutoSendResult result)
+    {
+        if(quitting || IsDisposed) return;
+        string now=DateTime.Now.ToString("HH:mm:ss");
+        if(!result.Sent)
+        {
+            Log(String.Format("auto-send skipped app={0} reason={1} wait={2}ms err={3}",
+                result.AppName, result.Reason, result.WaitedMs, result.Error ?? ""));
+            if(!String.IsNullOrEmpty(result.Error))
+                Alert(result.Error);
+            else if(result.Reason=="window-changed")
+                panel.SetFeedback(UiLanguage.Format("AutoSendSkippedWindow", now));
+            else if(result.Reason=="no-text-committed")
+                panel.SetFeedback(UiLanguage.Format("AutoSendSkippedEmpty", now, result.AppName));
+            return;
+        }
+
+        // Final foreground verification on the UI thread immediately before SendInput.
+        IntPtr currentHwnd=ForegroundInspector.GetForegroundWindow();
+        if(currentHwnd!=expectedHwnd || currentHwnd==panel.WindowHandle)
+        {
+            Log("auto-send aborted on UI thread: foreground changed");
+            panel.SetFeedback(UiLanguage.Format("AutoSendSkippedWindow", now));
+            return;
+        }
+
+        string currentProc=ForegroundInspector.GetProcessName(currentHwnd);
+        AppSendRule activeRule=autoSendConfig.FindEnabledRule(currentProc);
+        if(activeRule==null)
+        {
+            Log("auto-send aborted on UI thread: not whitelisted proc="+currentProc);
+            panel.SetFeedback(UiLanguage.Format("AutoSendSkippedWhitelist", now, currentProc));
+            return;
+        }
+
+        try
+        {
+            Shortcut sendKey=Shortcut.Parse(activeRule.ShortcutText);
+            pendingSendShortcut=sendKey;
+            sendKey.Tap();
+            pendingSendShortcut=null;
+            autoSentCount++;
+            Log(String.Format("auto-send sent app={0} shortcut={1} wait={2}ms reason={3}",
+                activeRule.ProcessName, sendKey.Name, result.WaitedMs, result.Reason));
+            panel.SetFeedback(UiLanguage.Format("AutoSendDone", now, activeRule.ProcessName, sendKey.Name, result.WaitedMs));
+            UpdateStatus();
+        }
+        catch(Exception ex) { Alert(ex.Message); }
+    }
+
     void Report(RawHid.Device dev, byte[] report)
     {
         bool click=edges[dev.handle].Accept(report);
@@ -308,14 +453,41 @@ internal sealed class VoiceToggle : Form
         if(!click) return;
         volumeGuard.Press(tick);
         if(recorder!=null) return;
-        if(shortcut==null) { Alert(UiLanguage.Get("SetShortcut")); return; }
-        try
+
+        autoSend.CancelPending();
+
+        IntPtr fgHwnd=ForegroundInspector.GetForegroundWindow();
+        bool isOwnPanel=fgHwnd==panel.WindowHandle;
+        string procName=isOwnPanel ? "" : ForegroundInspector.GetProcessName(fgHwnd);
+        AppSendRule rule=isOwnPanel ? null : autoSendConfig.FindEnabledRule(procName);
+        bool whitelisted=rule!=null;
+
+        GestureDecision decision=gestureRouter.OnClick(autoSendConfig.Mode, tick, fgHwnd, whitelisted, null);
+
+        if(decision.Kind==GestureActionKind.TriggerDictation)
         {
-            shortcut.Tap(); taps++; Log("tap "+taps+" "+keys);
-            panel.SetFeedback(UiLanguage.Format("Sent",DateTime.Now.ToString("HH:mm:ss"),keys)); UpdateStatus();
+            if(ExecuteDictationTap() && autoSendConfig.Mode==AutoSendMode.AfterDictation && gestureRouter.IsDictating)
+            {
+                if(whitelisted)
+                {
+                    panel.SetFeedback(UiLanguage.Format("AutoSendDictating", DateTime.Now.ToString("HH:mm:ss")));
+                    IntPtr capturedHwnd=fgHwnd;
+                    Task.Run(delegate {
+                        string snapshot=ForegroundInspector.TryReadFocusedText(capturedHwnd);
+                        if(snapshot!=null) gestureRouter.UpdateDictationStartText(capturedHwnd, snapshot);
+                    });
+                }
+            }
+            return;
         }
-        catch(Exception ex) { Alert(ex.Message); }
+
+        if(decision.Kind==GestureActionKind.TriggerDictationAndAutoSend)
+        {
+            if(ExecuteDictationTap() && rule!=null)
+                ScheduleAutoSend(fgHwnd, rule, true, decision.DictationStartText);
+        }
     }
+
     protected override void WndProc(ref Message m)
     {
         if(listening && !quitting)
