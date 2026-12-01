@@ -1,4 +1,6 @@
-# DJI 麦克风助手
+# DJI 麦克风助手 · DJI Mic Helper
+
+**简体中文** · [English](README.en.md)
 
 一个用于 DJI Mic Mini 2 的 Windows 托盘工具。它在任务栏通知区显示发射器电量，也能把发射器的配对键映射为语音软件的全局快捷键。这是社区项目，与 DJI 无隶属关系。
 
@@ -7,6 +9,8 @@
 1. 从[最新正式版](https://github.com/XGxin/dji-mic-helper/releases/latest)下载 **DjiMicVoice.exe**。如需可选的设备诊断工具，请下载同页的 Windows x64 ZIP 并解压。运行环境为 Windows x64 和 .NET Framework 4.8。
 2. 将 DJI 接收器通过 USB 接到电脑，运行 **DjiMicVoice.exe**。连接发射器后，可以在托盘查看电量。
 3. 如需按键听写，在助手里录制快捷键，再到支持模拟快捷键的语音输入法中将「免按说话」设为同一组合键。把光标放进输入框，短按发射器配对键开始听写，再按一次结束。
+
+在「通用 → 显示语言」里可以选择「跟随系统」、简体中文或 English。首次启动跟随 Windows 显示语言，中文系统使用简体中文，其他语言使用英文。手动选择立即生效，并按当前 Windows 用户保存。独立诊断工具在启动时读取同一个选项。
 
 ## 发射器电量
 
@@ -66,6 +70,8 @@
 ~~~powershell
 python -X utf8 .\analyze.py
 ~~~
+
+分析工具沿用助手的显示语言。也可以传入 `--language zh-CN` 或 `--language en` 指定本次输出语言。
 
 每条原始记录都含 UTC 时间和从采集器启动起算的单调毫秒数。hid 行含设备路径、集合、原始字节、Windows 消息时间和该集合主 Usage Page 的活动按钮。空字符串表示解析器返回零个活动按钮，null 表示该页没有可解析的按钮列表。厂商报告可直接比较原始字节。Raw Input 同一消息中若有多条报告，它们共享 Windows 消息时间；时间标记反映主机收到消息或处理报告的时刻。
 

@@ -80,21 +80,21 @@
         <DockPanel LastChildFill="False">
             <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="17,26,0,20">
                 <Image x:Name="BrandImage" Width="31" Height="31" RenderOptions.BitmapScalingMode="HighQuality"/>
-                <TextBlock Text="DJI 麦克风助手" Margin="8,0,0,1" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource L.AppName}" Margin="8,0,0,1" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
             </StackPanel>
             <ListBox x:Name="Navigation" DockPanel.Dock="Top" SelectedIndex="0" Margin="9,0"
                      BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource NavItem}"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBoxItem AutomationProperties.Name="快捷键">
+                <ListBoxItem AutomationProperties.Name="{DynamicResource L.Shortcuts}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource NavIcon}" Data="M2,4 H16 Q17,4 17,5 V13 Q17,14 16,14 H2 Q1,14 1,13 V5 Q1,4 2,4 Z M4,7 H5 M7,7 H8 M10,7 H11 M13,7 H14 M5,11 H13"/>
-                        <TextBlock Text="快捷键"/>
+                        <TextBlock Text="{DynamicResource L.Shortcuts}"/>
                     </StackPanel>
                 </ListBoxItem>
-                <ListBoxItem AutomationProperties.Name="通用">
+                <ListBoxItem AutomationProperties.Name="{DynamicResource L.General}">
                     <StackPanel Orientation="Horizontal">
                         <Path Style="{StaticResource NavIcon}" Data="M1,5 H5 M9,5 H17 M1,13 H10 M14,13 H17 M7,3 A2,2 0 1 1 6.99,3 Z M12,11 A2,2 0 1 1 11.99,11 Z"/>
-                        <TextBlock Text="通用"/>
+                        <TextBlock Text="{DynamicResource L.General}"/>
                     </StackPanel>
                 </ListBoxItem>
             </ListBox>
@@ -112,31 +112,40 @@
         <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <Button x:Name="MinimizeButton" Width="38" Focusable="False" Background="Transparent" Style="{StaticResource PlainButton}"
-                    AutomationProperties.Name="最小化" ToolTip="最小化"><Path Data="M0,0 H10" Stroke="{DynamicResource Muted}"/></Button>
+                    AutomationProperties.Name="{DynamicResource L.Minimize}" ToolTip="{DynamicResource L.Minimize}"><Path Data="M0,0 H10" Stroke="{DynamicResource Muted}"/></Button>
             <Button x:Name="CloseButton" Width="38" Focusable="False" Background="Transparent" Style="{StaticResource PlainButton}"
-                    AutomationProperties.Name="收起到托盘" ToolTip="收起到托盘"><Path Data="M0,0 L9,9 M9,0 L0,9" Stroke="{DynamicResource Muted}"/></Button>
+                    AutomationProperties.Name="{DynamicResource L.Hide}" ToolTip="{DynamicResource L.Hide}"><Path Data="M0,0 L9,9 M9,0 L0,9" Stroke="{DynamicResource Muted}"/></Button>
         </StackPanel>
         <StackPanel x:Name="ShortcutPage" Grid.Row="1" Margin="29,4,29,0">
-            <TextBlock Text="语音快捷键" FontSize="22" FontWeight="SemiBold"/>
+            <TextBlock Text="{DynamicResource L.VoiceShortcut}" FontSize="22" FontWeight="SemiBold"/>
             <StackPanel Margin="0,7,0,18" TextElement.FontSize="13" TextElement.Foreground="{DynamicResource Muted}">
-                <TextBlock Text="用麦克风发射器的配对键，控制支持模拟快捷键的语音输入法。" TextWrapping="Wrap" LineHeight="20"/>
-                <TextBlock Text="先点下方「录制快捷键」，按下想用的组合键。再打开语音输入法的设置，把「免按说话」设为相同的快捷键。" TextWrapping="Wrap" LineHeight="20" Margin="0,7,0,0"/>
-                <TextBlock Text="把光标放在输入框里，短按配对键开始语音输入，再按一次结束。" TextWrapping="Wrap" LineHeight="20" Margin="0,7,0,0"/>
+                <TextBlock Text="{DynamicResource L.Explain}" TextWrapping="Wrap" LineHeight="20"/>
+                <TextBlock Text="{DynamicResource L.Setup}" TextWrapping="Wrap" LineHeight="20" Margin="0,7,0,0"/>
+                <TextBlock Text="{DynamicResource L.Usage}" TextWrapping="Wrap" LineHeight="20" Margin="0,7,0,0"/>
             </StackPanel>
             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,17,0,0">
                 <StackPanel>
-                    <TextBlock Text="当前组合键" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+                    <TextBlock Text="{DynamicResource L.CurrentKeys}" FontSize="13" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
                     <WrapPanel x:Name="KeyCaps"/>
                     <TextBlock x:Name="KeyValues" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,5,0,0" TextWrapping="Wrap"/>
-                    <Button x:Name="RecordButton" Style="{StaticResource Action}" HorizontalAlignment="Left" Content="录制快捷键" Margin="0,16,0,0"/>
+                    <Button x:Name="RecordButton" Style="{StaticResource Action}" HorizontalAlignment="Left" Content="{DynamicResource L.Record}" Margin="0,16,0,0"/>
                 </StackPanel>
             </Border>
         </StackPanel>
         <StackPanel x:Name="GeneralPage" Grid.Row="1" Margin="29,4,29,0" Visibility="Collapsed">
-            <TextBlock Text="通用设置" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,20"/>
+            <TextBlock Text="{DynamicResource L.GeneralSettings}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,20"/>
+            <DockPanel Margin="0,0,0,16">
+                <ComboBox x:Name="LanguageBox" DockPanel.Dock="Right" MinWidth="164" Padding="6,3"
+                          AutomationProperties.Name="{DynamicResource L.DisplayLanguage}">
+                    <ComboBoxItem Tag="auto" Content="{DynamicResource L.Automatic}"/>
+                    <ComboBoxItem Tag="zh-CN" Content="简体中文"/>
+                    <ComboBoxItem Tag="en" Content="English"/>
+                </ComboBox>
+                <TextBlock Text="{DynamicResource L.DisplayLanguage}" VerticalAlignment="Center"/>
+            </DockPanel>
             <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,1" Padding="0,16">
                 <DockPanel><CheckBox x:Name="StartupBox" DockPanel.Dock="Right" VerticalAlignment="Center"
-                           AutomationProperties.Name="登录时自动启动">
+                           AutomationProperties.Name="{DynamicResource L.Startup}">
                     <CheckBox.Template><ControlTemplate TargetType="CheckBox">
                         <Border x:Name="Track" Width="35" Height="21" Background="{DynamicResource Muted}" CornerRadius="11" Padding="3">
                             <Ellipse x:Name="Thumb" Fill="{DynamicResource OnGreen}" Width="15" HorizontalAlignment="Left"/>
@@ -146,11 +155,11 @@
                             <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
                         </Trigger></ControlTemplate.Triggers>
                     </ControlTemplate></CheckBox.Template>
-                </CheckBox><TextBlock Text="登录时自动启动" VerticalAlignment="Center"/></DockPanel>
+                </CheckBox><TextBlock Text="{DynamicResource L.Startup}" VerticalAlignment="Center"/></DockPanel>
             </Border>
             <DockPanel Margin="0,16,0,0">
-                <Button x:Name="LogButton" DockPanel.Dock="Right" Content="打开日志" Style="{StaticResource PlainButton}"/>
-                <TextBlock Text="调试日志" VerticalAlignment="Center"/>
+                <Button x:Name="LogButton" DockPanel.Dock="Right" Content="{DynamicResource L.OpenLog}" Style="{StaticResource PlainButton}"/>
+                <TextBlock Text="{DynamicResource L.DebugLog}" VerticalAlignment="Center"/>
             </DockPanel>
         </StackPanel>
         <StackPanel Grid.Row="2" Margin="29,16,29,17" VerticalAlignment="Bottom">

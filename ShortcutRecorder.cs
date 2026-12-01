@@ -35,7 +35,7 @@ internal sealed class ShortcutRecorder : IDisposable
     {
         owner=form; settingsWindow=foregroundWindow; notify=changed; callback=OnKey;
         if (settingsWindow==IntPtr.Zero || GetForegroundWindow()!=settingsWindow)
-            throw new InvalidOperationException("请先激活设置窗口再录制");
+            throw new InvalidOperationException(UiLanguage.Get("ActivateSettings"));
         for (ushort key=8; key<255; key++)
             if (GetAsyncKeyState(key)<0) alreadyDown.Add(key);
         hook=SetWindowsHookEx(13,callback,GetModuleHandle(null),0);

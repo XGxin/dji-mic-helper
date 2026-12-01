@@ -6,10 +6,10 @@ using System.Windows.Forms;
 
 internal sealed class TrayMenu : ContextMenuStrip
 {
-    internal readonly ToolStripMenuItem Settings=new ToolStripMenuItem("快捷键设置");
-    internal readonly ToolStripMenuItem Startup=new ToolStripMenuItem("登录时自动启动");
-    internal readonly ToolStripMenuItem Logs=new ToolStripMenuItem("查看调试日志");
-    internal readonly ToolStripMenuItem Quit=new ToolStripMenuItem("退出助手");
+    internal readonly ToolStripMenuItem Settings=new ToolStripMenuItem();
+    internal readonly ToolStripMenuItem Startup=new ToolStripMenuItem();
+    internal readonly ToolStripMenuItem Logs=new ToolStripMenuItem();
+    internal readonly ToolStripMenuItem Quit=new ToolStripMenuItem();
     readonly TrayRenderer flat=new TrayRenderer();
     readonly ToolStripSystemRenderer system=new ToolStripSystemRenderer();
     readonly Font menuFont=new Font("Microsoft YaHei UI",10f);
@@ -17,8 +17,16 @@ internal sealed class TrayMenu : ContextMenuStrip
     internal TrayMenu()
     {
         Font=menuFont;
+        ApplyLanguage();
         Settings.Name="settings"; Startup.Name="startup"; Logs.Name="logs"; Quit.Name="quit";
         Items.AddRange(new ToolStripItem[]{ Settings,Startup,Logs,new ToolStripSeparator(),Quit });
+    }
+    internal void ApplyLanguage()
+    {
+        Settings.Text=UiLanguage.Get("ShortcutSettings");
+        Startup.Text=UiLanguage.Get("Startup");
+        Logs.Text=UiLanguage.Get("ViewLog");
+        Quit.Text=UiLanguage.Get("Quit");
     }
     protected override void Dispose(bool disposing)
     {
@@ -37,6 +45,8 @@ internal sealed class TrayMenu : ContextMenuStrip
             float scale=g.DpiX/96f;
             Padding=new Padding((int)Math.Round(5*scale));
             int width=(int)Math.Round(188*scale);
+            foreach(ToolStripItem item in Items)
+                width=Math.Max(width,TextRenderer.MeasureText(g,item.Text,Font).Width+(int)Math.Ceiling(64*scale));
             int rowHeight=Math.Max(Font.Height+(int)Math.Round(12*scale),(int)Math.Round(33*scale));
             MinimumSize=new Size(width+Padding.Horizontal,0);
             foreach(ToolStripItem item in Items)

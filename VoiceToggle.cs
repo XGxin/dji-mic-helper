@@ -12,7 +12,6 @@ using MicBattery;
 internal sealed class VoiceToggle : Form
 {
     const string DefaultKeys = "RCtrl + /";
-    const string Options = @"Software\DjiMicVoiceToggle";
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     const string RunName = "DjiMicVoiceToggle";
     static readonly string logFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -24,7 +23,7 @@ internal sealed class VoiceToggle : Form
     readonly SettingsPanel panel=new SettingsPanel();
     readonly Icon trayIcon;
     Icon batteryIcon;
-    BatteryReading battery=new BatteryReading("等待电量上报");
+    BatteryReading battery=new BatteryReading("WaitingBattery");
     Task<BatteryReading> batteryTask;
     DateTime nextBatteryRead;
     int deviceGeneration, batteryGeneration;
@@ -53,6 +52,7 @@ internal sealed class VoiceToggle : Form
         using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\DjiMicVoiceToggle.Show"))
         {
             if (!owner) { signal.Set(); return; }
+            UiLanguage.Load();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using (var app = new VoiceToggle(signal))
@@ -68,9 +68,9 @@ internal sealed class VoiceToggle : Form
     {
         flyout=new VolumeFlyout(Log,volumeGuard.OtherChangeAfter);
         show=signal;
-        Text="DJI 麦克风助手";
+        Text=UiLanguage.Get("AppName");
         ShowInTaskbar=false;
-        using (var opt=Registry.CurrentUser.OpenSubKey(Options))
+        using (var opt=Registry.CurrentUser.OpenSubKey(UiLanguage.Options))
             keys=opt==null ? DefaultKeys : Convert.ToString(opt.GetValue("Shortcut",DefaultKeys));
         try { shortcut=Shortcut.Parse(keys); }
         catch (FormatException ex) { panel.SetFeedback(ex.Message); }
@@ -79,14 +79,36 @@ internal sealed class VoiceToggle : Form
             if (recorder!=null) { EndRecording(); return; }
             try {
                 recorder=new ShortcutRecorder(this,panel.WindowHandle,Recorded);
-                panel.RecordButton.Content="取消录制";
-                panel.SetKeys("等待按键…","");
-                panel.SetFeedback("请在键盘上按下快捷键，全部松开后自动保存。");
+                panel.RecordButton.Content=UiLanguage.Get("CancelRecord");
+                panel.SetKeys(UiLanguage.Get("WaitingKeys"),"");
+                panel.SetFeedback(UiLanguage.Get("RecordHelp"));
             } catch(Exception ex) { panel.SetFeedback(ex.Message); }
         };
         panel.Deactivated+=delegate { EndRecording(); };
         panel.IsVisibleChanged+=delegate { if (!panel.IsVisible) EndRecording(); };
         panel.LeavingShortcutPage+=EndRecording;
+        panel.LanguageBox.SelectionChanged+=delegate(object sender,System.Windows.Controls.SelectionChangedEventArgs args) {
+            if(args.AddedItems.Count==0) return;
+            var item=(System.Windows.Controls.ComboBoxItem)args.AddedItems[0];
+            var choice=item.Tag as string;
+            if(choice==null || choice==UiLanguage.Preference) return;
+            try { UiLanguage.Save(choice); }
+            catch(Exception ex) {
+                panel.LanguageBox.SelectedValue=UiLanguage.Preference;
+                Alert(ex.Message);
+                return;
+            }
+            panel.ApplyLanguage();
+            menu.ApplyLanguage();
+            Text=UiLanguage.Get("AppName");
+            panel.SetFeedback("");
+            if(shortcut==null) {
+                try { shortcut=Shortcut.Parse(keys); }
+                catch(FormatException ex) { panel.SetFeedback(ex.Message); }
+            }
+            ShowShortcut(shortcut);
+            UpdateStatus();
+        };
         menu.Settings.Click+=delegate { panel.OpenShortcuts(); };
         using (var run=Registry.CurrentUser.OpenSubKey(RunKey))
             SetStartupState(run!=null && String.Equals(Convert.ToString(run.GetValue(RunName)),StartupCommand(),StringComparison.OrdinalIgnoreCase));
@@ -151,7 +173,7 @@ internal sealed class VoiceToggle : Form
     {
         if (recorder==null) return;
         recorder.Dispose(); recorder=null;
-        panel.RecordButton.Content="录制快捷键"; ShowShortcut(shortcut); panel.SetFeedback("已取消录制");
+        panel.RecordButton.SetResourceReference(System.Windows.Controls.ContentControl.ContentProperty,"L.Record"); ShowShortcut(shortcut); panel.SetFeedback(UiLanguage.Get("Cancelled"));
     }
     void Recorded(Shortcut captured, bool complete)
     {
@@ -159,11 +181,11 @@ internal sealed class VoiceToggle : Form
         EndRecording();
         try
         {
-            if (shortcut!=null && !shortcut.Release()) throw new InvalidOperationException("模拟按键等待释放，请稍后重录");
+            if (shortcut!=null && !shortcut.Release()) throw new InvalidOperationException(UiLanguage.Get("Rerecord"));
             string name=captured.Name;
-            using (var opt=Registry.CurrentUser.CreateSubKey(Options)) opt.SetValue("Shortcut",name);
+            using (var opt=Registry.CurrentUser.CreateSubKey(UiLanguage.Options)) opt.SetValue("Shortcut",name);
             keys=name; shortcut=captured; ShowShortcut(shortcut);
-            panel.SetFeedback("已保存，下次单击发射器即使用此快捷键。"); Log("shortcut "+name);
+            panel.SetFeedback(UiLanguage.Get("Saved")); Log("shortcut "+name);
         }
         catch(Exception ex) { panel.SetFeedback(ex.Message); }
     }
@@ -217,7 +239,7 @@ internal sealed class VoiceToggle : Form
             if(devices.Count!=0) flyout.Prepare();
             UpdateStatus();
         }
-        catch(Exception ex) { Log("enumeration: "+ex.Message); panel.SetStatus("正在重试连接",false,taps); listening=false; }
+        catch(Exception ex) { Log("enumeration: "+ex.Message); panel.SetStatus(UiLanguage.Get("Retry"),false,taps); listening=false; }
     }
     void Remove(IntPtr h)
     {
@@ -227,7 +249,7 @@ internal sealed class VoiceToggle : Form
     }
     void UpdateStatus()
     {
-        string state=devices.Count>0 ? "接收器已连接" : "等待接收器";
+        string state=devices.Count>0 ? UiLanguage.Get("Connected") : UiLanguage.Get("WaitingReceiver");
         panel.SetStatus(state,devices.Count>0,taps);
         bool connected=devices.Count>0;
         panel.SetBattery(connected ? battery.Detail : "");
@@ -248,7 +270,7 @@ internal sealed class VoiceToggle : Form
     void ResetBattery()
     {
         deviceGeneration++;
-        battery=new BatteryReading("等待电量上报");
+        battery=new BatteryReading("WaitingBattery");
         nextBatteryRead=DateTime.MinValue;
     }
     void PollBattery()
@@ -259,7 +281,7 @@ internal sealed class VoiceToggle : Form
             try { result=batteryTask.Result; }
             catch(AggregateException ex)
             {
-                result=new BatteryReading("电量暂不可用");
+                result=new BatteryReading("BatteryUnavailable");
                 Log("battery error "+ex.GetBaseException().Message);
             }
             batteryTask=null;
@@ -286,11 +308,11 @@ internal sealed class VoiceToggle : Form
         if(!click) return;
         volumeGuard.Press(tick);
         if(recorder!=null) return;
-        if(shortcut==null) { Alert("请先设置有效快捷键"); return; }
+        if(shortcut==null) { Alert(UiLanguage.Get("SetShortcut")); return; }
         try
         {
             shortcut.Tap(); taps++; Log("tap "+taps+" "+keys);
-            panel.SetFeedback(DateTime.Now.ToString("HH:mm:ss")+"　已发送 "+keys); UpdateStatus();
+            panel.SetFeedback(UiLanguage.Format("Sent",DateTime.Now.ToString("HH:mm:ss"),keys)); UpdateStatus();
         }
         catch(Exception ex) { Alert(ex.Message); }
     }

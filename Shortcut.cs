@@ -83,13 +83,13 @@ internal sealed class Shortcut
                     ushort.TryParse(token.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out vk)) {}
                 else if (Enum.TryParse<Keys>(token, true, out key) && Enum.IsDefined(typeof(Keys), key) && (int)key <= 254)
                     vk=(ushort)key;
-                else throw new FormatException("无法识别键名 " + token);
+                else throw new FormatException(UiLanguage.Format("UnknownKey",token));
             }
             if (vk == 0x10) vk=0xA0;
             if (vk == 0x11) vk=0xA2;
             if (vk == 0x12) vk=0xA4;
             if (vk < 8 || vk > 254 || modifiers.Contains(vk) || others.Contains(vk))
-                throw new FormatException("无效或重复的键 " + token);
+                throw new FormatException(UiLanguage.Format("DuplicateKey",token));
             if (IsModifier(vk)) modifiers.Add(vk);
             else others.Add(vk);
         }
@@ -120,11 +120,11 @@ internal sealed class Shortcut
     }
     internal void Tap()
     {
-        if (!Release()) throw new InvalidOperationException("上次模拟按键仍在等待释放");
+        if (!Release()) throw new InvalidOperationException(UiLanguage.Get("ReleasePending"));
         foreach (int k in new int[]{0x10,0x11,0x12,0x5B,0x5C})
-            if (GetAsyncKeyState(k)<0) throw new InvalidOperationException("键盘修饰键正在使用，本次跳过");
+            if (GetAsyncKeyState(k)<0) throw new InvalidOperationException(UiLanguage.Get("ModifierBusy"));
         foreach (ushort k in codes)
-            if (GetAsyncKeyState(k)<0) throw new InvalidOperationException("快捷键正在使用，本次跳过");
+            if (GetAsyncKeyState(k)<0) throw new InvalidOperationException(UiLanguage.Get("ShortcutBusy"));
         Input[] events = Sequence();
         uint sent=SendInput((uint)events.Length,events,40);
         if (sent == events.Length) return;
@@ -132,7 +132,7 @@ internal sealed class Shortcut
         int held=Math.Min((int)sent,events.Length-(int)sent);
         for (int i=events.Length-held; i<events.Length; i++) pending.Add(events[i]);
         Release();
-        throw new InvalidOperationException(String.Format("快捷键仅发送 {0}/{1} 个事件，Windows 错误码 {2}",sent,events.Length,error));
+        throw new InvalidOperationException(UiLanguage.Format("SendFailed",sent,events.Length,error));
     }
 }
 

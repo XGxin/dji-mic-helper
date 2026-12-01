@@ -12,9 +12,9 @@ using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Shell;
 
-[assembly: AssemblyTitle("DJI 麦克风助手")]
-[assembly: AssemblyProduct("DJI 麦克风助手")]
-[assembly: AssemblyDescription("DJI Mic 发射器电量和语音快捷键")]
+[assembly: AssemblyTitle("DJI Mic Helper / DJI 麦克风助手")]
+[assembly: AssemblyProduct("DJI Mic Helper / DJI 麦克风助手")]
+[assembly: AssemblyDescription("DJI Mic transmitter battery and dictation shortcuts / 发射器电量和语音快捷键")]
 
 internal sealed class SettingsPanel : Window
 {
@@ -28,11 +28,11 @@ internal sealed class SettingsPanel : Window
     internal readonly Button RecordButton, LogButton;
     internal readonly CheckBox StartupBox;
     internal event Action LeavingShortcutPage;
+    internal readonly ComboBox LanguageBox;
     bool exiting;
 
     internal SettingsPanel()
     {
-        Title="DJI 麦克风助手 · 设置";
         Width=580; MinHeight=316;
         SizeToContent=SizeToContent.Height;
         ResizeMode=ResizeMode.CanMinimize;
@@ -45,6 +45,10 @@ internal sealed class SettingsPanel : Window
         using(var stream=assembly.GetManifestResourceStream("SettingsPanel.xaml"))
             root=(Grid)XamlReader.Load(stream);
         Content=root;
+        LanguageBox=(ComboBox)root.FindName("LanguageBox");
+        LanguageBox.SelectedValuePath="Tag";
+        LanguageBox.SelectedValue=UiLanguage.Preference;
+        ApplyLanguage();
         caps=(WrapPanel)root.FindName("KeyCaps");
         values=(TextBlock)root.FindName("KeyValues");
         connection=(TextBlock)root.FindName("Connection");
@@ -76,6 +80,12 @@ internal sealed class SettingsPanel : Window
         ElementHost.EnableModelessKeyboardInterop(this);
     }
 
+    internal void ApplyLanguage()
+    {
+        Title=UiLanguage.Get("WindowTitle");
+        foreach(string key in UiLanguage.Keys)
+            root.Resources["L."+key]=UiLanguage.Get(key);
+    }
     void SystemChanged(object sender,PropertyChangedEventArgs e)
     {
         if(e.PropertyName=="HighContrast")
@@ -133,7 +143,7 @@ internal sealed class SettingsPanel : Window
     {
         connection.Text=state;
         dot.SetResourceReference(Shape.FillProperty,online ? "Online" : "Offline");
-        counter.Text="本次已发送 "+taps+" 次";
+        counter.Text=UiLanguage.Format("SentCount",taps);
     }
     internal void SetBattery(string text)
     {
@@ -143,10 +153,10 @@ internal sealed class SettingsPanel : Window
     static string KeyLabel(string key)
     {
         switch(key) {
-            case "LCtrl": return "左 Ctrl"; case "RCtrl": return "右 Ctrl";
-            case "LShift": return "左 Shift"; case "RShift": return "右 Shift";
-            case "LAlt": return "左 Alt"; case "RAlt": return "右 Alt";
-            case "LWin": return "左 Win"; case "RWin": return "右 Win";
+            case "LCtrl": case "LShift": case "LAlt": case "LWin":
+                return UiLanguage.Format("LeftKey",key.Substring(1));
+            case "RCtrl": case "RShift": case "RAlt": case "RWin":
+                return UiLanguage.Format("RightKey",key.Substring(1));
             default: return key;
         }
     }
@@ -168,7 +178,7 @@ internal sealed class SettingsPanel : Window
             cap.SetResourceReference(Border.BorderBrushProperty,"Line");
             caps.Children.Add(cap);
         }
-        values.Text=String.IsNullOrEmpty(keyValues) ? "" : "键值   "+keyValues;
+        values.Text=String.IsNullOrEmpty(keyValues) ? "" : UiLanguage.Format("KeyValues",keyValues);
         values.Visibility=values.Text.Length==0 ? Visibility.Collapsed : Visibility.Visible;
     }
 }

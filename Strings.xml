@@ -1,0 +1,67 @@
+<strings>
+  <AppName zh="DJI 麦克风助手" en="DJI Mic Helper"/>
+  <WindowTitle zh="DJI 麦克风助手 · 设置" en="DJI Mic Helper · Settings"/>
+  <Shortcuts zh="快捷键" en="Shortcuts"/>
+  <General zh="通用" en="General"/>
+  <Minimize zh="最小化" en="Minimize"/>
+  <Hide zh="收起到托盘" en="Hide in tray"/>
+  <VoiceShortcut zh="语音快捷键" en="Dictation shortcut"/>
+  <Explain zh="用麦克风发射器的配对键，控制支持模拟快捷键的语音输入法。" en="Use the transmitter’s pairing button to control a dictation app that accepts simulated shortcuts."/>
+  <Setup zh="先点下方「录制快捷键」，按下想用的组合键。再打开语音输入法的设置，把「免按说话」设为相同的快捷键。" en="Click “Record shortcut” and press the keys you want to use. In your dictation app, set the same keys for hands-free dictation."/>
+  <Usage zh="把光标放在输入框里，短按配对键开始语音输入，再按一次结束。" en="Click in a text field. Press the pairing button once to start dictating and again to stop."/>
+  <CurrentKeys zh="当前组合键" en="Current shortcut"/>
+  <Record zh="录制快捷键" en="Record shortcut"/>
+  <GeneralSettings zh="通用设置" en="General settings"/>
+  <Startup zh="登录时自动启动" en="Start at sign-in"/>
+  <OpenLog zh="打开日志" en="Open log"/>
+  <DebugLog zh="调试日志" en="Debug log"/>
+  <DisplayLanguage zh="显示语言" en="Display language"/>
+  <Automatic zh="跟随系统" en="Use Windows language"/>
+  <SentCount zh="本次已发送 {0} 次" en="Shortcuts sent this session: {0}"/>
+  <KeyValues zh="键值   {0}" en="Key codes   {0}"/>
+  <LeftKey zh="左 {0}" en="Left {0}"/>
+  <RightKey zh="右 {0}" en="Right {0}"/>
+  <ShortcutSettings zh="快捷键设置" en="Shortcut settings"/>
+  <ViewLog zh="查看调试日志" en="View debug log"/>
+  <Quit zh="退出助手" en="Quit helper"/>
+  <CancelRecord zh="取消录制" en="Cancel recording"/>
+  <WaitingKeys zh="等待按键…" en="Waiting for keys…"/>
+  <RecordHelp zh="请在键盘上按下快捷键，全部松开后自动保存。" en="Press your shortcut, then release all keys to save it."/>
+  <Cancelled zh="已取消录制" en="Recording canceled."/>
+  <Saved zh="已保存，下次单击发射器即使用此快捷键。" en="Shortcut saved. Press the pairing button to use it."/>
+  <Retry zh="正在重试连接" en="Reconnecting…"/>
+  <Connected zh="接收器已连接" en="Receiver connected"/>
+  <WaitingReceiver zh="等待接收器" en="Waiting for receiver"/>
+  <SetShortcut zh="请先设置有效快捷键" en="Set a valid shortcut first."/>
+  <Sent zh="{0}　已发送 {1}" en="{0}  Sent {1}"/>
+  <Rerecord zh="模拟按键等待释放，请稍后重录" en="A simulated key is still held. Try recording again shortly."/>
+  <UnknownKey zh="无法识别键名 {0}" en="Unrecognized key name: {0}"/>
+  <DuplicateKey zh="无效或重复的键 {0}" en="Invalid or duplicate key: {0}"/>
+  <ReleasePending zh="上次模拟按键仍在等待释放" en="The previous simulated keypress is still awaiting release."/>
+  <ModifierBusy zh="键盘修饰键正在使用，本次跳过" en="Shortcut skipped because a modifier key is held."/>
+  <ShortcutBusy zh="快捷键正在使用，本次跳过" en="Shortcut skipped because one of its keys is held."/>
+  <SendFailed zh="快捷键仅发送 {0}/{1} 个事件，Windows 错误码 {2}" en="Sent {0} of {1} shortcut events (Windows error {2})."/>
+  <ActivateSettings zh="请先激活设置窗口再录制" en="Activate the settings window before recording."/>
+  <WaitingInterface zh="等待电量接口" en="Waiting for battery interface"/>
+  <NeedDriver zh="MI_06 需要 WinUSB" en="MI_06 requires WinUSB"/>
+  <WaitingBattery zh="等待电量上报" en="Waiting for battery data"/>
+  <InterfaceError zh="电量接口无法访问 ({0})" en="Battery interface unavailable ({0})"/>
+  <BatteryError zh="电量读取失败 ({0})" en="Battery read failed ({0})"/>
+  <BatteryUnavailable zh="电量暂不可用" en="Battery data unavailable"/>
+  <Estimate zh="TX{0} 约 {1}%" en="TX{0} ≈ {1}%"/>
+  <UnknownBattery zh="TX{0} 电量未知" en="TX{0} battery unknown"/>
+  <Charging zh=" · 充电中" en=" · charging"/>
+  <WaitingTx zh="等待发射器连接" en="Waiting for transmitter"/>
+  <ProbeTitle zh="DJI Mic · 按键实测" en="DJI Mic · Button diagnostics"/>
+  <ProbeHelp zh="一只手操作发射器配对键，另一只手在下方蓝框内同步按下、松开鼠标左键。双击请同步按两次。完成一组后点「下一项」。可在下拉框重选并重测。长按可能进入配对；若发射器掉线，请恢复连接后再继续。" en="Press and release the pairing button and the blue pad together, twice for a double-click. Choose Next or select a trial to repeat it. If a long hold starts pairing, reconnect before continuing."/>
+  <ShortPress zh="短按" en="Short press"/>
+  <DoubleClick zh="双击" en="Double-click"/>
+  <HoldSeconds zh="长按 {0} 秒" en="Hold for {0} s"/>
+  <Next zh="下一项" en="Next"/>
+  <FinishHint zh="本项完成后可点「结束并保存」。" en="Click “Finish and save” after this trial."/>
+  <Finish zh="结束并保存" en="Finish and save"/>
+  <Pad zh="同步标记区&#10;随发射器一起按住和松开" en="Reference pad&#10;Press and release along with the transmitter"/>
+  <Mark zh="{0} · 第 {1} 次标记 {2:0} ms" en="{0} · mark {1}, {2:0} ms"/>
+  <Inventory zh="DJI 接收器　{0} 个 HID 集合　·　已收到 {1} 条报告" en="DJI receiver · HID collections: {0} · Reports received: {1}"/>
+  <ActiveUsage zh="活动 Usage" en="Active usage"/>
+</strings>

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using MicBattery;
 
 internal static class BatteryTests
@@ -36,6 +35,7 @@ internal static class BatteryTests
     }
     static void Main()
     {
+        UiLanguage.Select("zh-CN");
         int?[] expected={null,100,90,75,60,35,15,5};
         for(int i=0;i<8;i++) for(int charging=0;charging<2;charging++)
         {
@@ -51,18 +51,21 @@ internal static class BatteryTests
             var parser=new DjiMicProtocol(); parser.Feed(both,split);
             var rest=new byte[both.Length-split];Array.Copy(both,split,rest,0,rest.Length);
             parser.Feed(rest,rest.Length);
-            int? lowest=null;var lines=new List<string>();
-            BatteryReading.AddTransmitters(parser.Slots,"",lines,ref lowest);
-            Check(lowest==15 && lines.Count==2 && lines[0].Contains("TX1 约 60% · 充电中") && lines[1].Contains("TX2 约 15%"),"dual TX or tray minimum");
+            var reading=new BatteryReading();
+            reading.AddTransmitters(parser.Slots,"");
+            Check(reading.Lowest==15 && reading.Detail=="TX1 约 60% · 充电中"+Environment.NewLine+"TX2 约 15%","Chinese dual TX");
+            UiLanguage.Select("en");
+            Check(reading.Lowest==15 && reading.Detail=="TX1 ≈ 60% · charging"+Environment.NewLine+"TX2 ≈ 15%","live English battery switch");
+            UiLanguage.Select("zh-CN");
             var empty=Status(0); parser.Feed(empty,empty.Length);
             Check(parser.Slots[0]==null && parser.Slots[1]==null,"clear disconnected slots");
         }
         both[59]^=4; var corrupt=new DjiMicProtocol();corrupt.Feed(both,both.Length);
         Check(corrupt.Slots==null,"reject corrupt checksum");
         var unknown=Status(1,1,0);corrupt.Feed(unknown,unknown.Length);
-        var detail=new List<string>();int? minimum=null;
-        BatteryReading.AddTransmitters(corrupt.Slots,"",detail,ref minimum);
-        Check(minimum==null && detail[0].Contains("未知"),"unknown is not zero");
+        var readingUnknown=new BatteryReading();
+        readingUnknown.AddTransmitters(corrupt.Slots,"");
+        Check(readingUnknown.Lowest==null && readingUnknown.Detail.Contains("未知"),"unknown is not zero");
         Console.WriteLine("Battery tests passed.");
     }
 }

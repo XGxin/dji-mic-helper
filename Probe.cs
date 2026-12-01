@@ -25,7 +25,8 @@ internal sealed class Probe : Form
     int tick, reports, trial, reference;
     bool held;
     double down;
-    static readonly string[] Gestures = {"短按", "双击", "长按 0.5 秒", "长按 1 秒", "长按 2 秒", "长按 5 秒"};
+    // Keep JSONL trial labels stable across UI languages and existing captures.
+    static readonly string[] CaptureGestures = {"短按", "双击", "长按 0.5 秒", "长按 1 秒", "长按 2 秒", "长按 5 秒"};
 
     [STAThread]
     static void Main(string[] args)
@@ -35,6 +36,7 @@ internal sealed class Probe : Form
         using (var signal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\DjiMicProbe.Show"))
         {
             if (!owner) { signal.Set(); return; }
+            UiLanguage.Load();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             using (var form = new Probe(signal))
@@ -57,41 +59,44 @@ internal sealed class Probe : Form
         log = new StreamWriter(new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite), new UTF8Encoding(false));
         log.AutoFlush = true;
         Record("session_start", new { target="2CA3:4011", source="Windows Raw Input", pid=Process.GetCurrentProcess().Id });
-        Text = "DJI Mic · 按键实测";
+        Text = UiLanguage.Get("ProbeTitle");
         Font = new Font("Microsoft YaHei UI", 10);
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(640, 420);
         MinimumSize = SizeFromClientSize(new Size(640, 420));
         StartPosition = FormStartPosition.CenterScreen;
         status.SetBounds(20, 16, 600, 28);
-        var help = new Label { Text="一只手操作发射器配对键，另一只手在下方蓝框内同步按下、松开鼠标左键。\n双击请同步按两次。完成一组后点「下一项」。可在下拉框重选并重测。\n长按可能进入配对；若发射器掉线，请恢复连接后再继续。" };
+        var help = new Label { Text=UiLanguage.Get("ProbeHelp") };
         help.SetBounds(20, 50, 610, 80);
         gesture.DropDownStyle = ComboBoxStyle.DropDownList;
-        gesture.Items.AddRange(Gestures);
+        gesture.Items.Add(UiLanguage.Get("ShortPress"));
+        gesture.Items.Add(UiLanguage.Get("DoubleClick"));
+        foreach(string seconds in new string[]{"0.5","1","2","5"})
+            gesture.Items.Add(UiLanguage.Format("HoldSeconds",seconds));
         gesture.SetBounds(20, 137, 180, 32);
         gesture.SelectedIndexChanged += delegate {
             trial++; reference = 0;
-            Record("select_trial", new { trial, gesture=gesture.Text });
+            Record("select_trial", new { trial, gesture=CaptureGestures[gesture.SelectedIndex] });
         };
         gesture.SelectedIndex = 0;
-        var next = new Button { Text="下一项" };
+        var next = new Button { Text=UiLanguage.Get("Next") };
         next.SetBounds(212, 135, 100, 34);
         next.Click += delegate {
-            if (gesture.SelectedIndex < Gestures.Length-1) gesture.SelectedIndex++;
-            else MessageBox.Show(this, "本项完成后可点「结束并保存」。");
+            if (gesture.SelectedIndex < CaptureGestures.Length-1) gesture.SelectedIndex++;
+            else MessageBox.Show(this, UiLanguage.Get("FinishHint"));
         };
-        var finish = new Button { Text="结束并保存" };
+        var finish = new Button { Text=UiLanguage.Get("Finish") };
         finish.SetBounds(478, 135, 140, 34);
         finish.Click += delegate { Close(); };
         pad.TextAlign = ContentAlignment.MiddleCenter;
-        pad.Text = "同步标记区\n随发射器一起按住和松开";
+        pad.Text = UiLanguage.Get("Pad");
         pad.BackColor = Color.FromArgb(217, 237, 249);
         pad.SetBounds(20, 183, 598, 103);
         pad.MouseDown += delegate(object sender, MouseEventArgs e) {
             if (held || e.Button != MouseButtons.Left) return;
             reference++; held = true; pad.Capture = true;
             down = clock.Elapsed.TotalMilliseconds;
-            Record("reference_down", new { trial, reference, gesture=gesture.Text, message_tick=RawHid.GetMessageTime() });
+            Record("reference_down", new { trial, reference, gesture=CaptureGestures[gesture.SelectedIndex], message_tick=RawHid.GetMessageTime() });
             pad.BackColor = Color.LightGreen;
         };
         pad.MouseUp += delegate(object sender, MouseEventArgs e) {
@@ -103,7 +108,7 @@ internal sealed class Probe : Form
         path.SetBounds(20, 364, 598, 32);
         Controls.AddRange(new Control[]{status, help, gesture, next, finish, pad, last, path});
         tray.Icon = SystemIcons.Information;
-        tray.Text = "DJI Mic 按键实测";
+        tray.Text = UiLanguage.Get("ProbeTitle");
         tray.Visible = true;
         tray.Click += delegate(object sender, EventArgs e) { OpenPanel(); };
         timer.Interval = 250;
@@ -123,9 +128,9 @@ internal sealed class Probe : Form
     {
         held = false; pad.Capture = false;
         double duration = Math.Round(clock.Elapsed.TotalMilliseconds - down, 3);
-        Record(kind, new { trial, reference, gesture=gesture.Text, duration_ms=duration, message_tick=RawHid.GetMessageTime() });
+        Record(kind, new { trial, reference, gesture=CaptureGestures[gesture.SelectedIndex], duration_ms=duration, message_tick=RawHid.GetMessageTime() });
         pad.BackColor = Color.FromArgb(217, 237, 249);
-        pad.Text = String.Format("{0} · 第 {1} 次标记 {2:0} ms", gesture.Text, reference, duration);
+        pad.Text = UiLanguage.Format("Mark", gesture.Text, reference, duration);
     }
     void Record(string kind, object data)
     {
@@ -160,7 +165,7 @@ internal sealed class Probe : Form
     }
     void UpdateStatus()
     {
-        status.Text = String.Format("DJI 接收器　{0} 个 HID 集合　·　已收到 {1} 条报告", devices.Count, reports);
+        status.Text = UiLanguage.Format("Inventory", devices.Count, reports);
     }
     void Report(RawHid.Device dev, byte[] report)
     {
@@ -169,7 +174,7 @@ internal sealed class Probe : Form
         Record("hid", new { trial, dev.collection, dev.path, raw, active,
             message_tick=RawHid.GetMessageTime() });
         reports++; UpdateStatus();
-        last.Text = dev.collection + "　" + raw + "\n活动 Usage　" + active;
+        last.Text = dev.collection + "　" + raw + "\n" + UiLanguage.Get("ActiveUsage") + "  " + active;
     }
     protected override void WndProc(ref Message m)
     {
