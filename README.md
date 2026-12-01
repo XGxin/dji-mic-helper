@@ -4,12 +4,9 @@
 
 ## 快速开始
 
-在 Windows x64 和 .NET Framework 4.8 环境中，将接收器通过 USB 接到电脑，在项目目录执行以下命令。
-
-~~~powershell
-.\build.ps1
-.\DjiMicVoice.exe
-~~~
+1. 从[最新正式版](https://github.com/XGxin/dji-mic-helper/releases/latest)下载 **DjiMicVoice.exe**。如需可选的设备诊断工具，请下载同页的 Windows x64 ZIP 并解压。运行环境为 Windows x64 和 .NET Framework 4.8。
+2. 将 DJI 接收器通过 USB 接到电脑，运行 **DjiMicVoice.exe**。连接发射器后，可以在托盘查看电量。
+3. 如需按键听写，在助手里录制快捷键，再到支持模拟快捷键的语音输入法中将「免按说话」设为同一组合键。把光标放进输入框，短按发射器配对键开始听写，再按一次结束。
 
 ## 发射器电量
 
