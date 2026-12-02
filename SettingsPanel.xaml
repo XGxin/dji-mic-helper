@@ -119,12 +119,12 @@
             <Setter Property="Height" Value="28"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
-            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Pill" CornerRadius="14" Background="Transparent" Padding="14,0">
+                        <Border x:Name="Pill" CornerRadius="14" Background="Transparent" Padding="11,0">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -134,6 +134,36 @@
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Pill" Property="Background" Value="{DynamicResource PrimaryBg}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource PrimaryFg}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Segmented Control Option Button (Gain / NC / Tone / Channel) -->
+        <Style x:Key="SegChoice" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Pill" CornerRadius="6" Background="Transparent" Padding="6,0">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource PrimaryBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryFg}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -404,6 +434,7 @@
                         </ListBox.ItemsPanel>
                         <ListBoxItem Content="{DynamicResource L.Shortcuts}"/>
                         <ListBoxItem Content="{DynamicResource L.AutoSendNav}"/>
+                        <ListBoxItem Content="{DynamicResource L.DeviceNav}"/>
                         <ListBoxItem Content="{DynamicResource L.General}"/>
                     </ListBox>
                 </Border>
@@ -589,7 +620,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="106"/>
+                                    <ColumnDefinition Width="124"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <ComboBox x:Name="AppInputBox" IsEditable="True" Height="30" FontSize="12"
@@ -610,7 +641,223 @@
                     </Border>
                 </Grid>
 
-                <!-- PAGE 2: General & System -->
+                <!-- PAGE 2: Live Device Control (MI_06 DUML v2) -->
+                <StackPanel x:Name="DevicePage" Visibility="Collapsed">
+                    <!-- Top Live Telemetry & VU Meter Card -->
+                    <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                            BorderThickness="1" CornerRadius="12" Padding="16,13">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock x:Name="DeviceIdentityText" DockPanel.Dock="Right" FontFamily="Consolas, Segoe UI"
+                                           FontSize="11" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                <TextBlock Text="LIVE TELEMETRY // 实时监控" FontFamily="Consolas, Microsoft YaHei UI"
+                                           FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                            </DockPanel>
+
+                            <TextBlock x:Name="DeviceNoticeText" Text="{DynamicResource L.DeviceWaiting}"
+                                       FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,2,0,4"/>
+
+                            <!-- TX1 Live VU Bar -->
+                            <Grid x:Name="Tx1MeterRow" Visibility="Collapsed" Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="122"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="Tx1Label" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12"
+                                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Border Grid.Column="1" Height="10" CornerRadius="5" Background="{DynamicResource PillTrack}"
+                                        Margin="8,0,10,0" VerticalAlignment="Center" ClipToBounds="True">
+                                    <ProgressBar x:Name="Tx1VuBar" Minimum="0" Maximum="100" Value="0" BorderThickness="0"
+                                                 Background="Transparent" Foreground="{DynamicResource Accent}"/>
+                                </Border>
+                                <TextBlock x:Name="Tx1VuText" Grid.Column="2" FontFamily="Consolas" FontSize="11.5"
+                                           Foreground="{DynamicResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Text="0"/>
+                            </Grid>
+
+                            <!-- TX2 Live VU Bar -->
+                            <Grid x:Name="Tx2MeterRow" Visibility="Collapsed" Margin="0,7,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="122"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="36"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="Tx2Label" FontFamily="Consolas, Microsoft YaHei UI" FontSize="12"
+                                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <Border Grid.Column="1" Height="10" CornerRadius="5" Background="{DynamicResource PillTrack}"
+                                        Margin="8,0,10,0" VerticalAlignment="Center" ClipToBounds="True">
+                                    <ProgressBar x:Name="Tx2VuBar" Minimum="0" Maximum="100" Value="0" BorderThickness="0"
+                                                 Background="Transparent" Foreground="{DynamicResource Accent}"/>
+                                </Border>
+                                <TextBlock x:Name="Tx2VuText" Grid.Column="2" FontFamily="Consolas" FontSize="11.5"
+                                           Foreground="{DynamicResource Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" Text="0"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 2-Column Hardware Controls Grid -->
+                    <Grid x:Name="DeviceControlsGrid" Margin="0,12,0,0" IsEnabled="False">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Column: Gain & Noise Cancellation -->
+                        <StackPanel Grid.Column="0">
+                            <!-- Gain Module -->
+                            <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                    BorderThickness="1" CornerRadius="12" Padding="15,13">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock x:Name="RxGainReadout" DockPanel.Dock="Right" FontFamily="Consolas"
+                                                   FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource Accent}" Text="0 dB"/>
+                                        <TextBlock Text="{DynamicResource L.RxGainLabel}" FontSize="12.5" FontWeight="SemiBold"/>
+                                    </DockPanel>
+                                    <Border Background="{DynamicResource PillTrack}" CornerRadius="8" Padding="3">
+                                        <UniformGrid Columns="5">
+                                            <RadioButton x:Name="GainM12Radio" GroupName="RxGain" Style="{StaticResource SegChoice}" Content="-12"/>
+                                            <RadioButton x:Name="GainM6Radio" GroupName="RxGain" Style="{StaticResource SegChoice}" Content="-6"/>
+                                            <RadioButton x:Name="Gain0Radio" GroupName="RxGain" Style="{StaticResource SegChoice}" Content="0"/>
+                                            <RadioButton x:Name="GainP6Radio" GroupName="RxGain" Style="{StaticResource SegChoice}" Content="+6"/>
+                                            <RadioButton x:Name="GainP12Radio" GroupName="RxGain" Style="{StaticResource SegChoice}" Content="+12"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <TextBlock x:Name="GainHintText" Visibility="Collapsed" Text="{DynamicResource L.GainHardwareOwned}"
+                                               FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+
+                                    <!-- Monitor Gain Stepper -->
+                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,13,0,0" Padding="0,12,0,0">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button x:Name="MonDownButton" Style="{StaticResource SoftButton}" Content="−" Width="28" Height="27" Padding="0"/>
+                                                <TextBlock x:Name="MonGainReadout" Width="54" TextAlignment="Center" VerticalAlignment="Center"
+                                                           FontFamily="Consolas" FontSize="12" FontWeight="Bold" Text="0 dB"/>
+                                                <Button x:Name="MonUpButton" Style="{StaticResource SoftButton}" Content="+" Width="28" Height="27" Padding="0"/>
+                                                <Button x:Name="MonZeroButton" Style="{StaticResource SoftButton}" Content="0" Width="26" Height="27" Padding="0" Margin="5,0,0,0"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{DynamicResource L.MonitorGainLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Noise Cancellation Module -->
+                            <Border Margin="0,12,0,0" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                    BorderThickness="1" CornerRadius="12" Padding="15,13">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse x:Name="NcLedDot" Width="7" Height="7" Fill="{DynamicResource Offline}" Margin="0,0,6,0"/>
+                                            <TextBlock x:Name="NcReadout" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{DynamicResource L.NcLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <Border Background="{DynamicResource PillTrack}" CornerRadius="8" Padding="3">
+                                        <UniformGrid Columns="3">
+                                            <RadioButton x:Name="NcOffRadio" GroupName="NcLevel" Style="{StaticResource SegChoice}" Content="{DynamicResource L.NcOff}"/>
+                                            <RadioButton x:Name="NcBasicRadio" GroupName="NcLevel" Style="{StaticResource SegChoice}" Content="{DynamicResource L.NcBasic}"/>
+                                            <RadioButton x:Name="NcStrongRadio" GroupName="NcLevel" Style="{StaticResource SegChoice}" Content="{DynamicResource L.NcStrong}"/>
+                                        </UniformGrid>
+                                    </Border>
+                                    <Border x:Name="NcHintBanner" Visibility="Collapsed" Margin="0,9,0,0" Padding="9,6" CornerRadius="6"
+                                            Background="{DynamicResource SubSurface}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                                        <TextBlock Text="{DynamicResource L.NcHardwareOwned}" FontSize="11" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Voice Tone Module (Mic Mini 2) -->
+                            <Border x:Name="VoiceToneCard" Margin="0,12,0,0" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                    BorderThickness="1" CornerRadius="12" Padding="15,13">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock DockPanel.Dock="Right" Text="TX1" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource L.VoiceToneLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <Border Background="{DynamicResource PillTrack}" CornerRadius="8" Padding="3">
+                                        <UniformGrid Columns="3">
+                                            <RadioButton x:Name="ToneStdRadio" GroupName="Tx1Tone" Style="{StaticResource SegChoice}" Content="{DynamicResource L.ToneStandard}"/>
+                                            <RadioButton x:Name="ToneRichRadio" GroupName="Tx1Tone" Style="{StaticResource SegChoice}" Content="{DynamicResource L.ToneRich}"/>
+                                            <RadioButton x:Name="ToneBrightRadio" GroupName="Tx1Tone" Style="{StaticResource SegChoice}" Content="{DynamicResource L.ToneBright}"/>
+                                        </UniformGrid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Right Column: Audio & Transmitter Switches -->
+                        <Border Grid.Column="2" Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
+                                BorderThickness="1" CornerRadius="12" Padding="15,8">
+                            <StackPanel>
+                                <TextBlock Text="AUDIO &amp; TX // 音频与发射器" FontFamily="Consolas, Microsoft YaHei UI"
+                                           FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Muted}" Margin="0,6,0,6"/>
+
+                                <!-- Low Cut -->
+                                <DockPanel Margin="0,8,0,9">
+                                    <CheckBox x:Name="LowCutBox" DockPanel.Dock="Right" Style="{StaticResource PillToggle}"/>
+                                    <TextBlock Text="{DynamicResource L.LowCutLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+
+                                <!-- Clip Limiter -->
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
+                                    <DockPanel>
+                                        <CheckBox x:Name="ClipLimiterBox" DockPanel.Dock="Right" Style="{StaticResource PillToggle}"/>
+                                        <TextBlock Text="{DynamicResource L.ClipLimiterLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Audio Channel (Mono / Stereo) -->
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Right" Background="{DynamicResource PillTrack}" CornerRadius="7" Padding="2" Width="126">
+                                            <UniformGrid Columns="2">
+                                                <RadioButton x:Name="ChannelMonoRadio" GroupName="AudioChan" Style="{StaticResource SegChoice}" Height="24" Content="{DynamicResource L.ChannelMono}"/>
+                                                <RadioButton x:Name="ChannelStereoRadio" GroupName="AudioChan" Style="{StaticResource SegChoice}" Height="24" Content="{DynamicResource L.ChannelStereo}"/>
+                                            </UniformGrid>
+                                        </Border>
+                                        <TextBlock Text="{DynamicResource L.ChannelLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Safety Track -->
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
+                                    <DockPanel>
+                                        <CheckBox x:Name="SafetyTrackBox" DockPanel.Dock="Right" Style="{StaticResource PillToggle}"/>
+                                        <TextBlock Text="{DynamicResource L.SafetyTrackLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Mic LEDs -->
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
+                                    <DockPanel>
+                                        <CheckBox x:Name="MicLedsBox" DockPanel.Dock="Right" Style="{StaticResource PillToggle}"/>
+                                        <TextBlock Text="{DynamicResource L.MicLedsLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- TX Auto-Off -->
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
+                                    <DockPanel>
+                                        <CheckBox x:Name="TxAutoOffBox" DockPanel.Dock="Right" Style="{StaticResource PillToggle}"/>
+                                        <TextBlock Text="{DynamicResource L.TxAutoOffLabel}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Plug-Free Read-only Telemetry -->
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9,0,4">
+                                    <DockPanel>
+                                        <TextBlock x:Name="PlugFreeReadout" DockPanel.Dock="Right" FontFamily="Consolas, Microsoft YaHei UI"
+                                                   FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource L.PlugFreeLabel}" FontSize="12" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+
+                <!-- PAGE 3: General & System -->
                 <StackPanel x:Name="GeneralPage" Visibility="Collapsed">
                     <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}"
                             BorderThickness="1" CornerRadius="12" Padding="20,6">

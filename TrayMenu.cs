@@ -9,6 +9,7 @@ internal sealed class TrayMenu : ContextMenuStrip
     internal readonly ToolStripMenuItem Header=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem Settings=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem AutoSendPage=new ToolStripMenuItem();
+    internal readonly ToolStripMenuItem DevicePage=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem AutoSendToggle=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem Startup=new ToolStripMenuItem();
     internal readonly ToolStripMenuItem Logs=new ToolStripMenuItem();
@@ -25,6 +26,7 @@ internal sealed class TrayMenu : ContextMenuStrip
         Header.Name="header"; Header.Enabled=false; Header.Font=headerFont;
         Settings.Name="settings";
         AutoSendPage.Name="autosendpage";
+        DevicePage.Name="devicepage";
         AutoSendToggle.Name="autosend";
         Startup.Name="startup";
         Logs.Name="logs";
@@ -35,6 +37,7 @@ internal sealed class TrayMenu : ContextMenuStrip
             new ToolStripSeparator(),
             Settings,
             AutoSendPage,
+            DevicePage,
             AutoSendToggle,
             new ToolStripSeparator(),
             Startup,
@@ -48,6 +51,7 @@ internal sealed class TrayMenu : ContextMenuStrip
     {
         Settings.Text=UiLanguage.Get("ShortcutSettings");
         AutoSendPage.Text=UiLanguage.Get("AutoSendSettings");
+        DevicePage.Text=UiLanguage.Get("DeviceSettings");
         AutoSendToggle.Text=UiLanguage.Get("TrayAutoSend");
         Startup.Text=UiLanguage.Get("Startup");
         Logs.Text=UiLanguage.Get("ViewLog");
@@ -202,6 +206,14 @@ internal sealed class TrayMenu : ContextMenuStrip
                         case "autosendpage":
                             g.DrawPolygon(pen,new PointF[]{new PointF(2,8),new PointF(14,2.5f),new PointF(10.5f,13.5f),new PointF(7.8f,9.2f)});
                             g.DrawLine(pen,7.8f,9.2f,14,2.5f);
+                            break;
+                        case "devicepage":
+                            g.DrawLine(pen,2,4.5f,14,4.5f);
+                            g.DrawLine(pen,2,8,14,8);
+                            g.DrawLine(pen,2,11.5f,14,11.5f);
+                            g.DrawEllipse(pen,4.5f,3,3,3);
+                            g.DrawEllipse(pen,9,6.5f,3,3);
+                            g.DrawEllipse(pen,5.5f,10,3,3);
                             break;
                         case "autosend":
                             g.DrawEllipse(pen,2,2,12,12);

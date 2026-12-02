@@ -66,6 +66,54 @@ internal static class BatteryTests
         var readingUnknown=new BatteryReading();
         readingUnknown.AddTransmitters(corrupt.Slots,"");
         Check(readingUnknown.Lowest==null && readingUnknown.Detail.Contains("未知"),"unknown is not zero");
+
+        // Verify v2 command builder CRC-8, CRC-16 residue, and signed gain encoding
+        byte[] rxGainCmd=DjiMicProtocol.BuildV2Command(0x1234, DjiMicProtocol.TargetRx, DjiMicProtocol.CmdRxGain, unchecked((byte)(sbyte)-6));
+        Check(rxGainCmd.Length==22 && rxGainCmd[0]==0x55 && rxGainCmd[3]==0xFC, "v2 cmd header");
+        Check(Crc(rxGainCmd, rxGainCmd.Length, 0x3692, 0x8408)==0, "v2 cmd crc16 residue");
+        Check(rxGainCmd[12]==0x00 && rxGainCmd[13]==0x00 && rxGainCmd[16]==0x39 && rxGainCmd[19]==0xFA, "rx gain -6dB bytes");
+
+        // Verify ACK accepted (0x00) and rejected (0xFF)
+        var proto=new DjiMicProtocol();
+        ushort lastSeq=0; byte lastAck=0xAA;
+        proto.AckReceived+=delegate(ushort s, byte st) { lastSeq=s; lastAck=st; };
+        byte[] ackOk=new byte[]{0x55,14,4,0,0x5a,2,0x34,0x12,0x80,0x5b,1,0x00,0,0};
+        ackOk[3]=(byte)Crc(ackOk,3,0x77,0x8c);
+        int ackCrc=Crc(ackOk,12,0x3692,0x8408); ackOk[12]=(byte)ackCrc; ackOk[13]=(byte)(ackCrc>>8);
+        proto.Feed(ackOk, ackOk.Length);
+        Check(lastSeq==0x1234 && lastAck==0x00, "ack accepted");
+
+        byte[] ackRej=new byte[]{0x55,14,4,0,0x5a,2,0x35,0x12,0x80,0x5b,1,0xFF,0,0};
+        ackRej[3]=(byte)Crc(ackRej,3,0x77,0x8c);
+        ackCrc=Crc(ackRej,12,0x3692,0x8408); ackRej[12]=(byte)ackCrc; ackRej[13]=(byte)(ackCrc>>8);
+        proto.Feed(ackRej, ackRej.Length);
+        Check(lastSeq==0x1235 && lastAck==0xFF, "ack rejected");
+
+        // Verify full status fields (gain, monitor gain, NC, low-cut, voice tone, clip, stereo, LEDs)
+        byte[] full=Status(1, 1, 0x25); // battery=1, NC=1
+        full[20]=0x28; // RX NC on + strong
+        full[21]=0x05; // RX auto-off + stereo
+        full[22]=unchecked((byte)(sbyte)-6); // RX gain -6 dB
+        full[27]=4; // Monitor gain +4 dB
+        full[48]=0x12; // plug-free + clip limiter
+        full[52+6]=0x32; // strong NC + TX auto-off + LEDs OFF (0x02)
+        full[52+8]=0x04; // clip
+        full[52+9]=0x61; // low-cut (0x20) + Rich tone (0x40)
+        int fullCrc=Crc(full, full.Length-2, 0x3692, 0x8408);
+        full[full.Length-2]=(byte)fullCrc; full[full.Length-1]=(byte)(fullCrc>>8);
+        proto.Feed(full, full.Length);
+        Check(proto.Latest!=null && proto.Latest.RxGainDb==-6 && proto.Latest.MonitorGainDb==4, "signed gain decode");
+        Check(proto.Latest.NoiseCancelEnabled && proto.Latest.StrongNoiseCancel, "nc decode");
+        Check(proto.Latest.Stereo && proto.Latest.ClipLimiter && proto.Latest.PlugFreeSpeaker, "rx flags decode");
+        Check(proto.Latest.LowCut==true && proto.Latest.MicLedsOn==false && proto.Slots[0].VoiceTone==1, "tx flags & tone decode");
+
+        // Verify live audio level (tag 0x05) decode
+        byte[] lvl=new byte[]{0x55,23,4,0,0x5a,2,0,0,0,0x5b,3,3,7,0,5,1,0,0,0,1,42,0,0};
+        lvl[3]=(byte)Crc(lvl,3,0x77,0x8c);
+        int lvlCrc=Crc(lvl,21,0x3692,0x8408); lvl[21]=(byte)lvlCrc; lvl[22]=(byte)(lvlCrc>>8);
+        proto.Feed(lvl, lvl.Length);
+        Check(proto.AudioLevels[0]==42, "vu level decode");
+
         Console.WriteLine("Battery tests passed.");
     }
 }

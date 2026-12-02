@@ -21,9 +21,18 @@ namespace MicBattery
         readonly List<Line> lines = new List<Line>();
         internal string Detail { get { return String.Join(Environment.NewLine, lines); } }
         internal int? Lowest { get; private set; }
+        internal DjiMicStatus Status { get; set; }
 
         internal BatteryReading() {}
         internal BatteryReading(string statusKey) { Add("", statusKey); }
+
+        internal static BatteryReading FromStatus(DjiMicStatus status)
+        {
+            var reading = new BatteryReading { Status = status };
+            if (status == null || status.Slots == null) reading.Add("", "WaitingBattery");
+            else reading.AddTransmitters(status.Slots, "");
+            return reading;
+        }
 
         Line Add(string prefix, string key, params object[] values)
         {
@@ -49,7 +58,9 @@ namespace MicBattery
                 }
                 try
                 {
-                    var slots = receiver.ReadStatus().Slots;
+                    var protocol = receiver.ReadStatus();
+                    var slots = protocol.Slots;
+                    if (result.Status == null && protocol.Latest != null) result.Status = protocol.Latest;
                     if (slots == null) result.Add(prefix, "WaitingBattery");
                     else result.AddTransmitters(slots, prefix);
                 }

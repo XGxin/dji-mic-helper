@@ -14,6 +14,7 @@ namespace MicBattery
     {
         private const string InstancePrefix = @"USB\VID_2CA3&PID_4011&MI_06";
         private const byte StatusPipe = 0x86;
+        private const byte CommandPipe = 0x06;
         private const uint PipeTransferTimeout = 3;
         public readonly string Id;
         public readonly string Path;
@@ -118,6 +119,57 @@ namespace MicBattery
             finally { CloseHandle(file); }
         }
 
+        // Bidirectional session on a single WinUSB handle: drains outgoing commands on 0x06 and reads 0x86 continuously.
+        internal void RunSession(Func<bool> keepRunning, Func<byte[]> dequeueOutgoing, Action<byte[], int> receive,
+                                 Action<string> onWriteError)
+        {
+            IntPtr file = CreateFile(Path, 0xC0000000u,
+                FileShare.ReadWrite, IntPtr.Zero, FileMode.Open,
+                FileOptions.Asynchronous, IntPtr.Zero);
+            if (file == new IntPtr(-1)) throw new Win32Exception(Marshal.GetLastWin32Error());
+            try
+            {
+                IntPtr usb;
+                if (!WinUsb_Initialize(file, out usb)) throw new Win32Exception(Marshal.GetLastWin32Error());
+                try
+                {
+                    uint readTimeout = 90;
+                    uint writeTimeout = 500;
+                    if (!WinUsb_SetPipePolicy(usb, StatusPipe, PipeTransferTimeout, 4, ref readTimeout))
+                        throw new Win32Exception(Marshal.GetLastWin32Error());
+                    if (!WinUsb_SetPipePolicy(usb, CommandPipe, PipeTransferTimeout, 4, ref writeTimeout))
+                        throw new Win32Exception(Marshal.GetLastWin32Error());
+
+                    byte[] data = new byte[1024];
+                    while (keepRunning())
+                    {
+                        byte[] outgoing;
+                        while (keepRunning() && (outgoing = dequeueOutgoing()) != null)
+                        {
+                            uint written;
+                            if (!WinUsb_WritePipe(usb, CommandPipe, outgoing, (uint)outgoing.Length, out written, IntPtr.Zero)
+                                || written != outgoing.Length)
+                            {
+                                int werr = Marshal.GetLastWin32Error();
+                                if (onWriteError != null) onWriteError("WinUSB write error " + werr);
+                            }
+                        }
+
+                        uint received;
+                        if (!WinUsb_ReadPipe(usb, StatusPipe, data, (uint)data.Length, out received, IntPtr.Zero))
+                        {
+                            int error = Marshal.GetLastWin32Error();
+                            if (error == 121 || error == 1460) continue;
+                            throw new Win32Exception(error);
+                        }
+                        if (received != 0) receive(data, (int)received);
+                    }
+                }
+                finally { WinUsb_Free(usb); }
+            }
+            finally { CloseHandle(file); }
+        }
+
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr CreateFile(string path, uint access, FileShare share, IntPtr security, FileMode mode, FileOptions options, IntPtr template);
         [DllImport("kernel32.dll")]
@@ -139,5 +191,7 @@ namespace MicBattery
             [Out] byte[] buffer, uint length, out uint received);
         [DllImport("winusb.dll", SetLastError = true)]
         private static extern bool WinUsb_ReadPipe(IntPtr usb, byte pipe, [Out] byte[] data, uint length, out uint received, IntPtr overlapped);
+        [DllImport("winusb.dll", SetLastError = true)]
+        private static extern bool WinUsb_WritePipe(IntPtr usb, byte pipe, byte[] data, uint length, out uint written, IntPtr overlapped);
     }
 }

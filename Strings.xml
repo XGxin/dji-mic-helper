@@ -3,6 +3,7 @@
   <WindowTitle zh="DJI 麦克风助手 · 设置" en="DJI Mic Helper · Settings"/>
   <Shortcuts zh="语音快捷键" en="Dictation"/>
   <AutoSendNav zh="自动发送" en="Auto-send"/>
+  <DeviceNav zh="设备控制" en="Device"/>
   <General zh="通用设置" en="General"/>
   <Minimize zh="最小化" en="Minimize"/>
   <Hide zh="收起到托盘" en="Hide to tray"/>
@@ -36,6 +37,7 @@
   <RightKey zh="右 {0}" en="Right {0}"/>
   <ShortcutSettings zh="语音快捷键设置" en="Dictation shortcuts"/>
   <AutoSendSettings zh="自动发送设置" en="Auto-send settings"/>
+  <DeviceSettings zh="设备参数控制" en="Device control"/>
   <TrayAutoSend zh="启用自动发送" en="Enable auto-send"/>
   <ViewLog zh="查看调试日志" en="View debug log"/>
   <Quit zh="退出助手" en="Quit helper"/>
@@ -101,6 +103,37 @@
   <AutoSendSkippedWindow zh="{0}  前景窗口已切换，已取消自动发送" en="{0}  Active window changed; auto-send canceled."/>
   <AutoSendSkippedWhitelist zh="{0}  {1} 不在白名单中，已跳过发送" en="{0}  {1} is not whitelisted; skipped."/>
   <AutoSendDictating zh="{0}  正在听写（再次短按将结束并自动发送）" en="{0}  Dictating (press again to stop &amp; send)"/>
+  <DeviceWaiting zh="正在读取接收器参数…" en="Reading receiver telemetry…"/>
+  <DeviceOffline zh="未检测到在线接收器或 MI_06 驱动未就绪" en="Receiver offline or MI_06 WinUSB unavailable."/>
+  <RxGainLabel zh="接收器增益" en="Receiver gain"/>
+  <MonitorGainLabel zh="监听增益" en="Monitor gain"/>
+  <NcLabel zh="主动降噪" en="Noise cancellation"/>
+  <NcOff zh="关闭" en="Off"/>
+  <NcBasic zh="基础" en="Basic"/>
+  <NcStrong zh="强力" en="Strong"/>
+  <NcShortOff zh="降噪关" en="NC Off"/>
+  <NcShortBasic zh="基础降噪" en="NC Basic"/>
+  <NcShortStrong zh="强力降噪" en="NC Strong"/>
+  <NcHardwareOwned zh="由接收器物理 O/L/H 开关控制（此处实时同步显示）" en="Controlled by receiver O/L/H hardware switch (live read-only)."/>
+  <GainHardwareOwned zh="此接收器增益由物理拨轮控制（此处实时显示）" en="Gain is hardware-controlled on this receiver (read-only)."/>
+  <VoiceToneLabel zh="人声音色" en="Voice tone"/>
+  <ToneStandard zh="标准" en="Standard"/>
+  <ToneRich zh="醇厚" en="Rich"/>
+  <ToneBright zh="明亮" en="Bright"/>
+  <LowCutLabel zh="低切滤波" en="Low cut"/>
+  <ClipLimiterLabel zh="防爆音限幅" en="Clip limiter"/>
+  <ChannelLabel zh="音频声道" en="Audio channel"/>
+  <ChannelMono zh="单声道" en="Mono"/>
+  <ChannelStereo zh="立体声" en="Stereo"/>
+  <SafetyTrackLabel zh="安全音轨 (-6 dB)" en="Safety track (-6 dB)"/>
+  <MicLedsLabel zh="发射器指示灯" en="Transmitter LEDs"/>
+  <TxAutoOffLabel zh="发射器 15 分钟自动关机" en="TX 15-min auto-off"/>
+  <PlugFreeLabel zh="免插拔外放" en="Plug-free speaker"/>
+  <StateOn zh="开" en="On"/>
+  <StateOff zh="关" en="Off"/>
+  <CmdApplied zh="{0}  已同步设置：{1}" en="{0}  Updated setting: {1}"/>
+  <CmdRejected zh="{0}  接收器拒绝修改「{1}」（可能由机身物理开关接管）" en="{0}  Receiver rejected “{1}” (hardware-controlled)."/>
+  <CmdFailed zh="{0}  设置「{1}」失败：{2}" en="{0}  Failed to update “{1}”: {2}"/>
   <ProbeTitle zh="DJI Mic · 按键实测" en="DJI Mic · Button diagnostics"/>
   <ProbeHelp zh="一只手操作发射器配对键，另一只手在下方蓝框内同步按下、松开鼠标左键。双击请同步按两次。完成一组后点「下一项」。可在下拉框重选并重测。长按可能进入配对；若发射器掉线，请恢复连接后再继续。" en="Press and release the pairing button and the blue pad together, twice for a double-click. Choose Next or select a trial to repeat it. If a long hold starts pairing, reconnect before continuing."/>
   <ShortPress zh="短按" en="Short press"/>

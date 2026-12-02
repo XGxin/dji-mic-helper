@@ -37,13 +37,14 @@ internal sealed class VoiceToggle : Form
     readonly VolumeFlyout flyout;
     readonly GestureRouter gestureRouter = new GestureRouter();
     readonly AutoSendCoordinator autoSend = new AutoSendCoordinator(Log);
+    readonly DjiDeviceController deviceController = new DjiDeviceController(Log);
     readonly int ownPid = Process.GetCurrentProcess().Id;
     AutoSendConfig autoSendConfig;
     AutoSendMode lastActiveAutoSendMode = AutoSendMode.AfterDictation;
     string keys;
     Shortcut shortcut;
     Shortcut pendingSendShortcut;
-    bool listening, quitting;
+    bool listening, quitting, devicePageWanted;
     int ticks, taps, autoSentCount;
 
     [STAThread]
@@ -140,7 +141,72 @@ internal sealed class VoiceToggle : Form
 
         menu.Settings.Click+=delegate { panel.OpenShortcuts(); };
         menu.AutoSendPage.Click+=delegate { panel.OpenAutoSend(); };
+        menu.DevicePage.Click+=delegate { panel.OpenDevice(); };
         menu.AutoSendToggle.Click+=delegate { ToggleAutoSendFromTray(); };
+
+        deviceController.StatusReceived+=delegate(DjiMicStatus st) {
+            if(quitting || IsDisposed) return;
+            try { BeginInvoke(new Action(delegate {
+                if(quitting || IsDisposed) return;
+                battery=BatteryReading.FromStatus(st);
+                panel.UpdateDeviceStatus(st);
+                UpdateStatus();
+            })); } catch {}
+        };
+        deviceController.LevelsReceived+=delegate(int?[] lv) {
+            if(quitting || IsDisposed) return;
+            try { BeginInvoke(new Action(delegate {
+                if(quitting || IsDisposed) return;
+                panel.UpdateDeviceLevels(lv);
+            })); } catch {}
+        };
+        deviceController.StreamError+=delegate(string err) {
+            if(quitting || IsDisposed) return;
+            try { BeginInvoke(new Action(delegate {
+                if(quitting || IsDisposed) return;
+                panel.SetDeviceStreamNotice(err);
+            })); } catch {}
+        };
+        panel.DevicePageActiveChanged+=delegate(bool active) {
+            devicePageWanted=active;
+            if(active)
+            {
+                if(battery.Status!=null) panel.UpdateDeviceStatus(battery.Status);
+                var inflightPoll=batteryTask;
+                Task.Run(delegate {
+                    if(inflightPoll!=null && !inflightPoll.IsCompleted)
+                        try { inflightPoll.Wait(1800); } catch {}
+                    if(!quitting && devicePageWanted) deviceController.StartLive();
+                });
+            }
+            else
+            {
+                deviceController.StopLive();
+                nextBatteryRead=DateTime.UtcNow.AddSeconds(10);
+            }
+        };
+        panel.DeviceCommandRequested+=delegate(string key, ushort target, ushort cmd, byte val) {
+            deviceController.SendSetting(key, target, cmd, val, delegate(CommandResult res) {
+                if(quitting || IsDisposed) return;
+                try { BeginInvoke(new Action(delegate {
+                    if(quitting || IsDisposed) return;
+                    string now=DateTime.Now.ToString("HH:mm:ss");
+                    string label=SettingDisplayName(res.SettingKey);
+                    if(res.Outcome==CommandOutcome.Accepted)
+                        panel.SetFeedback(UiLanguage.Format("CmdApplied", now, label));
+                    else if(res.Outcome==CommandOutcome.Rejected)
+                    {
+                        panel.MarkDeviceCommandRejected(res.SettingKey);
+                        panel.SetFeedback(UiLanguage.Format("CmdRejected", now, label));
+                    }
+                    else
+                    {
+                        if(battery.Status!=null) panel.UpdateDeviceStatus(battery.Status);
+                        panel.SetFeedback(UiLanguage.Format("CmdFailed", now, label, res.Detail ?? ""));
+                    }
+                })); } catch {}
+            });
+        };
         using (var run=Registry.CurrentUser.OpenSubKey(RunKey))
             SetStartupState(run!=null && String.Equals(Convert.ToString(run.GetValue(RunName)),StartupCommand(),StringComparison.OrdinalIgnoreCase));
         menu.Startup.Click+=delegate { ChangeStartup(); };
@@ -251,8 +317,9 @@ internal sealed class VoiceToggle : Form
     }
     void Cleanup()
     {
-        quitting=true; EndRecording();
+        quitting=true; devicePageWanted=false; EndRecording();
         timer.Stop(); timer.Dispose();
+        deviceController.Dispose();
         autoSend.Dispose(); flyout.Dispose(); volumeGuard.Dispose();
         ReleaseAllShortcuts();
         tray.Visible=false; tray.Dispose(); trayIcon.Dispose();
@@ -327,10 +394,36 @@ internal sealed class VoiceToggle : Form
         {
             tray.Icon=trayIcon; batteryIcon.Dispose(); batteryIcon=null; iconPercent=null;
         }
-        string summary=connected ? battery.Detail.Replace(Environment.NewLine," · ") : state;
+        string summary=connected ? FormatTelemetrySummary(battery) : state;
         menu.SetHeaderStatus(summary);
-        string tip=Text+" · "+(connected ? battery.Detail : state);
+        string tip=Text+" · "+summary;
         tray.Text=tip.Length>63 ? tip.Substring(0,62)+"…" : tip;
+    }
+    static string FormatTelemetrySummary(BatteryReading reading)
+    {
+        string baseText=reading.Detail.Replace(Environment.NewLine," · ");
+        if(reading.Status==null) return baseText;
+        string gain=(reading.Status.RxGainDb>0 ? "+" : "")+reading.Status.RxGainDb+" dB";
+        string nc=!reading.Status.NoiseCancelEnabled ? UiLanguage.Get("NcShortOff")
+            : (reading.Status.StrongNoiseCancel ? UiLanguage.Get("NcShortStrong") : UiLanguage.Get("NcShortBasic"));
+        return baseText+" · "+gain+" · "+nc;
+    }
+    static string SettingDisplayName(string key)
+    {
+        switch(key)
+        {
+            case "rx-gain": return UiLanguage.Get("RxGainLabel");
+            case "mon-gain": return UiLanguage.Get("MonitorGainLabel");
+            case "nc-power": case "nc-mode": return UiLanguage.Get("NcLabel");
+            case "voice-tone": return UiLanguage.Get("VoiceToneLabel");
+            case "low-cut": return UiLanguage.Get("LowCutLabel");
+            case "clip-limiter": return UiLanguage.Get("ClipLimiterLabel");
+            case "stereo": return UiLanguage.Get("ChannelLabel");
+            case "safety-track": return UiLanguage.Get("SafetyTrackLabel");
+            case "mic-leds": return UiLanguage.Get("MicLedsLabel");
+            case "tx-auto-off": return UiLanguage.Get("TxAutoOffLabel");
+            default: return key;
+        }
     }
     void ResetBattery()
     {
@@ -354,11 +447,12 @@ internal sealed class VoiceToggle : Form
             {
                 if(battery.Detail!=result.Detail) Log("battery "+result.Detail.Replace(Environment.NewLine," / "));
                 battery=result;
+                if(result.Status!=null) panel.UpdateDeviceStatus(result.Status);
                 nextBatteryRead=DateTime.UtcNow.AddSeconds(result.Lowest.HasValue ? 15 : 5);
                 UpdateStatus();
             }
         }
-        if(!quitting && devices.Count!=0 && batteryTask==null && DateTime.UtcNow>=nextBatteryRead)
+        if(!quitting && !devicePageWanted && !deviceController.IsStreaming && devices.Count!=0 && batteryTask==null && DateTime.UtcNow>=nextBatteryRead)
         {
             batteryGeneration=deviceGeneration;
             batteryTask=Task.Run(new Func<BatteryReading>(BatteryReading.Read));
